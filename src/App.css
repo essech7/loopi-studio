@@ -1111,3 +1111,171 @@
   }
 }
 
+
+/* =========================================
+   DATA PROTECTION & BACKUPS
+   ========================================= */
+
+.backup-panel {
+  margin-top: 24px;
+  padding: 28px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+}
+
+.backup-description {
+  margin: 12px 0 22px;
+  color: var(--muted);
+  font-size: 14px;
+  line-height: 1.7;
+  max-width: 620px;
+}
+
+.backup-actions {
+  display: grid;
+  gap: 12px;
+}
+
+.backup-action-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: var(--canvas);
+}
+
+.backup-action-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 42px;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--purple-soft);
+  color: var(--plum);
+}
+
+.backup-action-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.backup-action-copy strong {
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.backup-action-copy span {
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.backup-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 10px 15px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--purple-soft);
+  color: var(--plum);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 180ms ease, opacity 180ms ease;
+}
+
+.backup-button:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.backup-button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.backup-status,
+.backup-message,
+.backup-footnote {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-top: 16px;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+.backup-status {
+  color: var(--muted);
+}
+
+.backup-message {
+  padding: 13px;
+  border-radius: 12px;
+  background: var(--purple-pale);
+  color: var(--plum);
+}
+
+.backup-message svg,
+.backup-status svg,
+.backup-footnote svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.backup-error {
+  background: var(--pink-soft);
+  color: #a64d65;
+}
+
+.backup-footnote {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+:root[data-theme="dark"] .backup-action-card {
+  background: #291d34;
+  border-color: #49394f;
+}
+
+:root[data-theme="dark"] .backup-button {
+  background: #493653;
+  border-color: #5a4665;
+  color: #eadcf4;
+}
+
+:root[data-theme="dark"] .backup-message {
+  background: #44344f;
+  color: #eadcf4;
+}
+
+:root[data-theme="dark"] .backup-error {
+  background: #50313f;
+  color: #ffc2d0;
+}
+
+@media (max-width: 560px) {
+  .backup-panel {
+    padding: 19px;
+  }
+
+  .backup-action-card {
+    flex-wrap: wrap;
+  }
+
+  .backup-action-copy {
+    min-width: 0;
+  }
+
+  .backup-button {
+    width: 100%;
+  }
+}
+

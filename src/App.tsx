@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import "./App.css";
 import { db } from "./db/database";
+import BackupSettings from "./components/BackupSettings";
 
 type NavItem = {
   label: string;
@@ -263,6 +264,7 @@ function EmptyModule({ page }: { page: string }) {
 
 type ThemePreference = "light" | "dark" | "system";
 
+
 function ThemeSettings({
   theme,
   onThemeChange,
@@ -299,7 +301,9 @@ function ThemeSettings({
   return (
     <div className="theme-settings">
       <div className="module-empty settings-intro">
-        <div className="module-icon"><Settings size={31} strokeWidth={1.5} /></div>
+        <div className="module-icon">
+          <Settings size={31} strokeWidth={1.5} />
+        </div>
         <div className="eyebrow">MAKE YOURSELF AT HOME</div>
         <h1>Settings</h1>
         <p>Little details that make your studio feel like yours.</p>
@@ -340,6 +344,8 @@ function ThemeSettings({
           ))}
         </div>
       </section>
+
+      <BackupSettings />
     </div>
   );
 }
