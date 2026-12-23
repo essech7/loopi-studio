@@ -1,0 +1,160 @@
+
+import Dexie, { type EntityTable } from "dexie";
+
+// All records use local IDs and timestamps.
+// Money is stored as integer millimes (1 TND = 1000 millimes).
+
+export type BaseRecord = {
+  id: string;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type Customer = BaseRecord & {
+  name: string;
+  phone?: string;
+  email?: string;
+  instagram?: string;
+  address?: string;
+  notes?: string;
+};
+
+export type YarnLot = BaseRecord & {
+  brand: string;
+  yarnName: string;
+  color: string;
+  colorCode?: string;
+  weightCategory?: string;
+  totalWeightGrams: number;
+  remainingWeightGrams: number;
+  purchaseCostMillimes?: number;
+  supplierId?: string;
+  notes?: string;
+};
+
+export type Project = BaseRecord & {
+  name: string;
+  status: "idea" | "planned" | "in-progress" | "paused" | "completed" | "archived";
+  description?: string;
+  startDate?: string;
+  deadline?: string;
+  completedAt?: string;
+  notes?: string;
+};
+
+export type Product = BaseRecord & {
+  name: string;
+  category?: string;
+  description?: string;
+  basePriceMillimes?: number;
+  estimatedMinutes?: number;
+  difficulty?: "beginner" | "intermediate" | "advanced";
+  isActive: boolean;
+};
+
+export type Order = BaseRecord & {
+  orderNumber: string;
+  customerId?: string;
+  status: "received" | "confirmed" | "in-production" | "ready" | "shipped" | "delivered" | "cancelled" | "refunded";
+  orderDate: string;
+  deadline?: string;
+  totalMillimes: number;
+  notes?: string;
+};
+
+export type OrderItem = BaseRecord & {
+  orderId: string;
+  productId?: string;
+  description: string;
+  quantity: number;
+  unitPriceMillimes: number;
+};
+
+export type Pattern = BaseRecord & {
+  title: string;
+  description?: string;
+  category?: string;
+  difficulty?: "beginner" | "intermediate" | "advanced";
+  hookSizeMm?: number;
+  yarnWeight?: string;
+  htmlContent?: string;
+  isFavorite: boolean;
+  notes?: string;
+};
+
+export type Task = BaseRecord & {
+  title: string;
+  description?: string;
+  status: "todo" | "in-progress" | "done";
+  priority: "low" | "medium" | "high";
+  dueDate?: string;
+};
+
+export type Transaction = BaseRecord & {
+  type: "income" | "expense";
+  category: string;
+  description: string;
+  amountMillimes: number;
+  date: string;
+  orderId?: string;
+  notes?: string;
+};
+
+export type ActivityLog = BaseRecord & {
+  action: string;
+  entityType: string;
+  entityId?: string;
+  description: string;
+};
+
+export type AppSetting = {
+  key: string;
+  value: unknown;
+};
+
+class LoopiDatabase extends Dexie {
+  customers!: EntityTable<Customer, "id">;
+  yarnLots!: EntityTable<YarnLot, "id">;
+  projects!: EntityTable<Project, "id">;
+  products!: EntityTable<Product, "id">;
+  orders!: EntityTable<Order, "id">;
+  orderItems!: EntityTable<OrderItem, "id">;
+  patterns!: EntityTable<Pattern, "id">;
+  tasks!: EntityTable<Task, "id">;
+  transactions!: EntityTable<Transaction, "id">;
+  activityLogs!: EntityTable<ActivityLog, "id">;
+  settings!: EntityTable<AppSetting, "key">;
+
+  constructor() {
+    super("LoopiStudio");
+
+    this.version(1).stores({
+      customers: "id, name, phone, email",
+      yarnLots: "id, brand, yarnName, color, supplierId",
+      projects: "id, name, status, startDate, deadline",
+      products: "id, name, category, isActive",
+      orders: "id, orderNumber, customerId, status, orderDate, deadline",
+      orderItems: "id, orderId, productId",
+      patterns: "id, title, category, difficulty, isFavorite",
+      tasks: "id, title, status, priority, dueDate",
+      transactions: "id, type, category, date, orderId",
+      activityLogs: "id, action, entityType, entityId, createdAt",
+      settings: "key",
+    });
+  }
+}
+
+export const db = new LoopiDatabase();
+
+export function createId(): string {
+  return crypto.randomUUID();
+}
+
+export function createTimestamps() {
+  const now = new Date().toISOString();
+
+  return {
+    createdAt: now,
+    updatedAt: now,
+  };
+}
