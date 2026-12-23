@@ -30,7 +30,6 @@ import {
 
 } from "lucide-react";
 import "./App.css";
-import { db } from "./db/database";
 import BackupSettings from "./components/BackupSettings";
 
 type NavItem = {
@@ -350,7 +349,6 @@ function ThemeSettings({
   );
 }
 
-let databaseCheckStarted = false;
 
 function App() {
     const [activePage, setActivePage] = useState("Overview");
@@ -398,62 +396,7 @@ function App() {
     }
   }, [theme]);
 
-  useEffect(() => {
-    if (databaseCheckStarted) return;
-    databaseCheckStarted = true;
-
-    async function checkDatabase() {
-      try {
-        await db.open();
-
-        const expectedTables = [
-          "customers",
-          "yarnLots",
-          "projects",
-          "products",
-          "orders",
-          "orderItems",
-          "patterns",
-          "tasks",
-          "transactions",
-          "activityLogs",
-          "settings",
-        ];
-
-        const actualTables = db.tables.map((table) => table.name);
-        const missingTables = expectedTables.filter(
-          (table) => !actualTables.includes(table)
-        );
-
-        if (missingTables.length > 0) {
-          throw new Error(`Missing tables: ${missingTables.join(", ")}`);
-        }
-
-        await db.settings.put({
-          key: "__loopi_database_test__",
-          value: "working",
-        });
-
-        const testRecord = await db.settings.get(
-          "__loopi_database_test__"
-        );
-
-        await db.settings.delete("__loopi_database_test__");
-
-        if (testRecord?.value !== "working") {
-          throw new Error("Database read/write test failed.");
-        }
-
-        console.info("Loopi Studio database: SUCCESS", actualTables);
-      } catch (error) {
-        console.error("Loopi Studio database: FAILED", error);
-      }
-    }
-
-    void checkDatabase();
-  }, []);
-
-  const navigate = (page: string) => setActivePage(page);
+    const navigate = (page: string) => setActivePage(page);
 
   return (
     <div className="app-shell">
