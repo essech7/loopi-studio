@@ -1,7 +1,7 @@
 import { db } from "./database";
 
 const BACKUP_FORMAT = "loopi-studio-backup";
-const BACKUP_FORMAT_VERSION = 4;
+const BACKUP_FORMAT_VERSION = 5;
 
 const legacyTableNames = [
   "customers",
@@ -17,7 +17,7 @@ const legacyTableNames = [
   "settings",
 ] as const;
 
-const newTableNames = [
+const v2ToV4TableNames = [
   "yarnStockBatches",
   "yarnSkeins",
   "yarnAllocations",
@@ -31,9 +31,20 @@ const newTableNames = [
   "scoopCardAllocations",
 ] as const;
 
+const v5TableNames = [
+  "scoopPacks",
+  "brandDesigns",
+  "calendarEvents",
+  "notifications",
+  "notes",
+  "wishlistItems",
+  "budgets",
+] as const;
+
 const tableNames = [
   ...legacyTableNames,
-  ...newTableNames,
+  ...v2ToV4TableNames,
+  ...v5TableNames,
 ] as const;
 
 type TableName = (typeof tableNames)[number];
@@ -152,6 +163,7 @@ export async function createBackup(): Promise<LoopiBackup> {
     finishedStock,
     stockMovements,
     scoopTiers,
+    scoopPacks,
     scoopOrders,
     scoopCardFlips,
     scoopCardAllocations,
@@ -160,6 +172,12 @@ export async function createBackup(): Promise<LoopiBackup> {
     patterns,
     tasks,
     transactions,
+    brandDesigns,
+    calendarEvents,
+    notifications,
+    notes,
+    wishlistItems,
+    budgets,
     activityLogs,
     settings,
   ] = await Promise.all([
@@ -175,6 +193,7 @@ export async function createBackup(): Promise<LoopiBackup> {
     db.finishedStock.toArray(),
     db.stockMovements.toArray(),
     db.scoopTiers.toArray(),
+    db.scoopPacks.toArray(),
     db.scoopOrders.toArray(),
     db.scoopCardFlips.toArray(),
     db.scoopCardAllocations.toArray(),
@@ -183,6 +202,12 @@ export async function createBackup(): Promise<LoopiBackup> {
     db.patterns.toArray(),
     db.tasks.toArray(),
     db.transactions.toArray(),
+    db.brandDesigns.toArray(),
+    db.calendarEvents.toArray(),
+    db.notifications.toArray(),
+    db.notes.toArray(),
+    db.wishlistItems.toArray(),
+    db.budgets.toArray(),
     db.activityLogs.toArray(),
     db.settings.toArray(),
   ]);
@@ -206,6 +231,7 @@ export async function createBackup(): Promise<LoopiBackup> {
       finishedStock,
       stockMovements,
       scoopTiers,
+      scoopPacks,
       scoopOrders,
       scoopCardFlips,
       scoopCardAllocations,
@@ -214,6 +240,12 @@ export async function createBackup(): Promise<LoopiBackup> {
       patterns,
       tasks,
       transactions,
+      brandDesigns,
+      calendarEvents,
+      notifications,
+      notes,
+      wishlistItems,
+      budgets,
       activityLogs,
       settings,
     },
@@ -258,6 +290,7 @@ function validateBackup(value: unknown): LoopiBackup {
     backup.formatVersion !== 1 &&
     backup.formatVersion !== 2 &&
     backup.formatVersion !== 3 &&
+    backup.formatVersion !== 4 &&
     backup.formatVersion !== BACKUP_FORMAT_VERSION
   ) {
     throw new Error("This backup format is not supported.");
@@ -290,10 +323,25 @@ function validateBackup(value: unknown): LoopiBackup {
     normalizedData[tableName] = records;
   }
 
-  for (const tableName of newTableNames) {
+  for (const tableName of v2ToV4TableNames) {
     const records = sourceData[tableName];
 
     if (records === undefined && backup.databaseVersion <= 3) {
+      normalizedData[tableName] = [];
+      continue;
+    }
+
+    if (!Array.isArray(records)) {
+      throw new Error(`Invalid or missing data for ${tableName}.`);
+    }
+
+    normalizedData[tableName] = records;
+  }
+
+  for (const tableName of v5TableNames) {
+    const records = sourceData[tableName];
+
+    if (records === undefined && backup.databaseVersion <= 4) {
       normalizedData[tableName] = [];
       continue;
     }
@@ -363,59 +411,15 @@ export async function restoreBackup(file: File): Promise<RestoreSummary> {
 
   await db.transaction(
     "rw",
-    [
-      db.customers,
-      db.yarnLots,
-      db.yarnStockBatches,
-      db.yarnSkeins,
-      db.yarnAllocations,
-      db.yarnMovements,
-      db.mediaAssets,
-      db.projects,
-      db.products,
-      db.finishedStock,
-      db.stockMovements,
-      db.scoopTiers,
-      db.scoopOrders,
-      db.scoopCardFlips,
-      db.scoopCardAllocations,
-      db.orders,
-      db.orderItems,
-      db.patterns,
-      db.tasks,
-      db.transactions,
-      db.activityLogs,
-      db.settings,
-    ],
+    tableNames.map((name) => db.table(name)),
     async () => {
-      await Promise.all(
-        tableNames.map((name) => db.table(name).clear())
-      );
+      await Promise.all(tableNames.map((name) => db.table(name).clear()));
 
-      await Promise.all([
-        db.customers.bulkPut(restoreData.customers as never[]),
-        db.yarnLots.bulkPut(restoreData.yarnLots as never[]),
-        db.yarnStockBatches.bulkPut(restoreData.yarnStockBatches as never[]),
-        db.yarnSkeins.bulkPut(restoreData.yarnSkeins as never[]),
-        db.yarnAllocations.bulkPut(restoreData.yarnAllocations as never[]),
-        db.yarnMovements.bulkPut(restoreData.yarnMovements as never[]),
-        db.mediaAssets.bulkPut(restoreData.mediaAssets as never[]),
-        db.projects.bulkPut(restoreData.projects as never[]),
-        db.products.bulkPut(restoreData.products as never[]),
-        db.finishedStock.bulkPut(restoreData.finishedStock as never[]),
-        db.stockMovements.bulkPut(restoreData.stockMovements as never[]),
-        db.scoopTiers.bulkPut(restoreData.scoopTiers as never[]),
-        db.scoopOrders.bulkPut(restoreData.scoopOrders as never[]),
-        db.scoopCardFlips.bulkPut(restoreData.scoopCardFlips as never[]),
-        db.scoopCardAllocations.bulkPut(restoreData.scoopCardAllocations as never[]),
-        db.orders.bulkPut(restoreData.orders as never[]),
-        db.orderItems.bulkPut(restoreData.orderItems as never[]),
-        db.patterns.bulkPut(restoreData.patterns as never[]),
-        db.tasks.bulkPut(restoreData.tasks as never[]),
-        db.transactions.bulkPut(restoreData.transactions as never[]),
-        db.activityLogs.bulkPut(restoreData.activityLogs as never[]),
-        db.settings.bulkPut(restoreData.settings as never[]),
-      ]);
+      await Promise.all(
+        tableNames.map((name) =>
+          db.table(name).bulkPut(restoreData[name] as never[])
+        )
+      );
     }
   );
 

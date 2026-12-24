@@ -590,13 +590,6 @@ async function deleteYarn(lot: YarnLot) {
                 >
                   <Plus size={16} /> Add stock
                 </button>
-                <button
-                  className="yarn-button yarn-button-secondary"
-  		  onClick={() => setShowArchived((value) => !value)}
-  		 type="button"
-		>
-  		{showArchived ? "Active collection" : "Archived yarn"}
-		</button>
               </div>
 
               {filteredLots.length === 0 ? (

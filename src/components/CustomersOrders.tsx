@@ -34,7 +34,13 @@ export default function CustomersOrders() {
   // Order form
   const [orderCustomerId, setOrderCustomerId] = useState("");
   const [orderTotal, setOrderTotal] = useState("45");
+  const [orderDeadline, setOrderDeadline] = useState("");
+  const [orderType, setOrderType] = useState<"custom" | "ready-made">("custom");
+  const [paymentStatus, setPaymentStatus] = useState<"unpaid" | "partial" | "paid">("unpaid");
+  const [paidAmount, setPaidAmount] = useState("");
   const [orderNotes, setOrderNotes] = useState("");
+  const [paymentTarget, setPaymentTarget] = useState<Order | null>(null);
+  const [paymentInput, setPaymentInput] = useState("");
 
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
@@ -47,7 +53,7 @@ export default function CustomersOrders() {
         db.orders.toArray(),
       ]);
       setCustomers(custs);
-      setOrders(ords);
+      setOrders(ords.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
       if (custs.length > 0 && !orderCustomerId) {
         setOrderCustomerId(custs[0].id);
       }
@@ -114,6 +120,13 @@ export default function CustomersOrders() {
       return;
     }
 
+    const paid =
+      paymentStatus === "paid"
+        ? total
+        : paymentStatus === "partial"
+        ? Math.min(total, Math.max(0, Math.round(Number(paidAmount) * 1000)))
+        : 0;
+
     setSaving(true);
     try {
       const now = createTimestamps();
@@ -124,27 +137,36 @@ export default function CustomersOrders() {
         customerId: orderCustomerId || undefined,
         status: "confirmed",
         orderDate: new Date().toISOString().slice(0, 10),
+        deadline: orderDeadline || undefined,
         totalMillimes: total,
+        paymentStatus: paid >= total ? "paid" : paid > 0 ? "partial" : "unpaid",
+        paidAmountMillimes: paid,
+        orderType,
         notes: orderNotes.trim() || undefined,
         ...now,
       };
 
       await db.transaction("rw", [db.orders, db.transactions], async () => {
         await db.orders.add(newOrder);
-        await db.transactions.add({
-          id: createId(),
-          type: "income",
-          category: "Custom Orders",
-          description: `Custom Order ${orderNumber}`,
-          amountMillimes: total,
-          date: new Date().toISOString().slice(0, 10),
-          orderId: newOrder.id,
-          notes: orderNotes.trim() || undefined,
-          ...now,
-        });
+        if (paid > 0) {
+          await db.transactions.add({
+            id: createId(),
+            type: "income",
+            category: orderType === "ready-made" ? "Ready-made Products" : "Custom Orders",
+            orderType,
+            description: `${orderType === "ready-made" ? "Ready-made" : "Custom"} Order ${orderNumber}`,
+            amountMillimes: paid,
+            date: new Date().toISOString().slice(0, 10),
+            orderId: newOrder.id,
+            notes: orderNotes.trim() || undefined,
+            ...now,
+          });
+        }
       });
 
       setOrderTotal("45");
+      setOrderDeadline("");
+      setPaidAmount("");
       setOrderNotes("");
       setShowOrderModal(false);
       await refresh();
@@ -154,6 +176,41 @@ export default function CustomersOrders() {
     } finally {
       setSaving(false);
     }
+  }
+
+  async function handleRecordOrderPayment(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (!paymentTarget) return;
+    const amt = Math.round(Number(paymentInput) * 1000);
+    const already = paymentTarget.paidAmountMillimes ?? (paymentTarget.paymentStatus === "paid" ? paymentTarget.totalMillimes : 0);
+    const remaining = Math.max(0, paymentTarget.totalMillimes - already);
+    if (!Number.isFinite(amt) || amt <= 0 || amt > remaining) {
+      setError(`Enter a valid amount up to ${remaining / 1000} TND.`);
+      return;
+    }
+    const now = createTimestamps();
+    const nextPaid = already + amt;
+    await db.transaction("rw", [db.orders, db.transactions], async () => {
+      await db.orders.update(paymentTarget.id, {
+        paidAmountMillimes: nextPaid,
+        paymentStatus: nextPaid >= paymentTarget.totalMillimes ? "paid" : "partial",
+        updatedAt: now.updatedAt,
+      });
+      await db.transactions.add({
+        id: createId(),
+        type: "income",
+        category: paymentTarget.orderType === "ready-made" ? "Ready-made Products" : "Custom Orders",
+        orderType: paymentTarget.orderType ?? "custom",
+        orderId: paymentTarget.id,
+        description: `Payment for ${paymentTarget.orderNumber}`,
+        amountMillimes: amt,
+        date: new Date().toISOString().slice(0, 10),
+        ...now,
+      });
+    });
+    setPaymentTarget(null);
+    setPaymentInput("");
+    await refresh();
   }
 
   return (
@@ -269,6 +326,9 @@ export default function CustomersOrders() {
           <div className="yarn-list">
             {orders.map((o) => {
               const cust = customers.find((c) => c.id === o.customerId);
+              const pStatus = o.paymentStatus ?? "paid";
+              const paidAmt = o.paidAmountMillimes ?? (pStatus === "paid" ? o.totalMillimes : 0);
+              const remaining = Math.max(0, o.totalMillimes - paidAmt);
               return (
                 <article className="yarn-row" key={o.id}>
                   <div className="yarn-swatch" aria-hidden="true">
@@ -276,13 +336,33 @@ export default function CustomersOrders() {
                   </div>
                   <div className="yarn-row-main">
                     <strong>{o.orderNumber} — {cust ? cust.name : "Customer"}</strong>
-                    <p>Status: <span style={{ textTransform: "uppercase", fontWeight: 700 }}>{o.status}</span></p>
-                    <small>Date: {o.orderDate} {o.notes ? `· Notes: ${o.notes}` : ""}</small>
+                    <p>
+                      Type: {o.orderType === "ready-made" ? "Ready-made" : "Custom"} · Status: <span style={{ textTransform: "uppercase", fontWeight: 700 }}>{o.status}</span> · Payment: <span style={{ textTransform: "uppercase", fontWeight: 700 }}>{pStatus}</span>
+                    </p>
+                    <small>
+                      Date: {o.orderDate}
+                      {o.deadline ? ` · Due: ${o.deadline}` : ""}
+                      {pStatus !== "paid" ? ` · Remaining: ${remaining / 1000} TND` : ""}
+                      {o.notes ? ` · Notes: ${o.notes}` : ""}
+                    </small>
                   </div>
                   <div className="yarn-row-stock">
                     <strong>{o.totalMillimes / 1000} TND</strong>
-                    <small>Order total</small>
+                    <small>{pStatus === "paid" ? "Paid" : `${paidAmt / 1000} TND paid`}</small>
                   </div>
+                  {pStatus !== "paid" && o.status !== "cancelled" && (
+                    <div className="yarn-row-actions">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setPaymentTarget(o);
+                          setPaymentInput(String(remaining / 1000));
+                        }}
+                      >
+                        Record payment
+                      </button>
+                    </div>
+                  )}
                 </article>
               );
             })}
@@ -344,7 +424,7 @@ export default function CustomersOrders() {
             <div className="yarn-modal-heading">
               <div>
                 <span className="yarn-eyebrow">ORDERS</span>
-                <h2>Create custom order</h2>
+                <h2>Create order</h2>
               </div>
               <button type="button" onClick={() => setShowOrderModal(false)}>
                 <X size={19} />
@@ -359,10 +439,39 @@ export default function CustomersOrders() {
                 ))}
               </select>
             </label>
-            <label>
-              Order Total (TND) *
-              <input type="number" min="0" step="1" value={orderTotal} onChange={(e) => setOrderTotal(e.target.value)} required />
-            </label>
+            <div className="yarn-form-grid">
+              <label>
+                Order Type
+                <select value={orderType} onChange={(e) => setOrderType(e.target.value as "custom" | "ready-made")}>
+                  <option value="custom">Custom order</option>
+                  <option value="ready-made">Ready-made product</option>
+                </select>
+              </label>
+              <label>
+                Order Total (TND) *
+                <input type="number" min="0" step="0.5" value={orderTotal} onChange={(e) => setOrderTotal(e.target.value)} required />
+              </label>
+            </div>
+            <div className="yarn-form-grid">
+              <label>
+                Payment Status
+                <select value={paymentStatus} onChange={(e) => setPaymentStatus(e.target.value as "unpaid" | "partial" | "paid")}>
+                  <option value="unpaid">Unpaid</option>
+                  <option value="partial">Partial deposit</option>
+                  <option value="paid">Paid in full</option>
+                </select>
+              </label>
+              <label>
+                Deadline (optional)
+                <input type="date" value={orderDeadline} onChange={(e) => setOrderDeadline(e.target.value)} />
+              </label>
+            </div>
+            {paymentStatus === "partial" && (
+              <label>
+                Deposit Paid (TND) *
+                <input type="number" min="0" step="0.5" value={paidAmount} onChange={(e) => setPaidAmount(e.target.value)} required />
+              </label>
+            )}
             <label>
               Order Notes / Commission Details
               <textarea value={orderNotes} onChange={(e) => setOrderNotes(e.target.value)} placeholder="Custom commission specifications..." rows={3} />
@@ -371,6 +480,28 @@ export default function CustomersOrders() {
             <div className="yarn-modal-actions">
               <button className="yarn-button yarn-button-secondary" type="button" onClick={() => setShowOrderModal(false)}>Cancel</button>
               <button className="yarn-button yarn-button-primary" disabled={saving} type="submit">{saving ? "Saving..." : "Create order"}</button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {paymentTarget && (
+        <div className="yarn-modal-backdrop" onMouseDown={() => setPaymentTarget(null)}>
+          <form className="yarn-modal" onSubmit={handleRecordOrderPayment} onMouseDown={(e) => e.stopPropagation()}>
+            <div className="yarn-modal-heading">
+              <div>
+                <span className="yarn-eyebrow">RECORD PAYMENT</span>
+                <h2>{paymentTarget.orderNumber}</h2>
+              </div>
+              <button type="button" onClick={() => setPaymentTarget(null)}><X size={19} /></button>
+            </div>
+            <label>
+              Payment amount (TND) *
+              <input type="number" min="0.1" step="0.5" value={paymentInput} onChange={(e) => setPaymentInput(e.target.value)} required />
+            </label>
+            <div className="yarn-modal-actions">
+              <button type="button" className="yarn-button yarn-button-secondary" onClick={() => setPaymentTarget(null)}>Cancel</button>
+              <button type="submit" className="yarn-button yarn-button-primary">Record payment</button>
             </div>
           </form>
         </div>

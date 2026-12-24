@@ -140,17 +140,40 @@ export type ScoopTier = BaseRecord & {
   startCardCount: number;
   priceMillimes: number;
   isActive: boolean;
+  isArchived?: boolean;
+  theme?: string;
+  notes?: string;
+};
+
+export type ScoopPack = BaseRecord & {
+  name: string;
+  description?: string;
+  tierId?: string;
+  cardCount: number;
+  priceMillimes: number;
+  theme?: string;
+  includedNotes?: string;
+  isActive: boolean;
+  isArchived?: boolean;
 };
 
 export type ScoopOrder = BaseRecord & {
   orderNumber: string;
   customerId: string;
   tierId: string;
+  packId?: string;
+  tierSnapshotName?: string;
+  tierSnapshotCardCount?: number;
+  tierSnapshotPriceMillimes?: number;
+  packSnapshotName?: string;
   colorThemePreference?: string;
   skipList?: string;
   notes?: string;
   status: "ordered" | "flipping" | "packed" | "shipped" | "completed" | "cancelled";
   totalMillimes: number;
+  paymentStatus?: "unpaid" | "partial" | "paid";
+  paidAmountMillimes?: number;
+  deadline?: string;
 };
 
 export type ScoopCardFlip = BaseRecord & {
@@ -173,6 +196,9 @@ export type Order = BaseRecord & {
   orderDate: string;
   deadline?: string;
   totalMillimes: number;
+  paymentStatus?: "unpaid" | "partial" | "paid";
+  paidAmountMillimes?: number;
+  orderType?: "custom" | "ready-made";
   notes?: string;
 };
 
@@ -202,6 +228,12 @@ export type Task = BaseRecord & {
   status: "todo" | "in-progress" | "done";
   priority: "low" | "medium" | "high";
   dueDate?: string;
+  category?: "business" | "production" | "orders" | "university" | "personal";
+  projectId?: string;
+  orderId?: string;
+  calendarEventId?: string;
+  sortOrder?: number;
+  completedAt?: string;
 };
 
 export type Transaction = BaseRecord & {
@@ -211,6 +243,159 @@ export type Transaction = BaseRecord & {
   amountMillimes: number;
   date: string;
   orderId?: string;
+  scoopOrderId?: string;
+  orderType?: "scoop" | "custom" | "ready-made" | "other";
+  paymentMethod?: string;
+  notes?: string;
+};
+
+export type BrandMaterialType =
+  | "thank-you"
+  | "loyalty"
+  | "packaging-insert"
+  | "product-info"
+  | "care-card"
+  | "business-card"
+  | "sticker-label"
+  | "scoop-info"
+  | "promo-material";
+
+export type BrandDesignElement = {
+  id: string;
+  type: "heading" | "subheading" | "body" | "lola" | "handle" | "divider" | "sparkles" | "stamps" | "badge";
+  label: string;
+  visible: boolean;
+};
+
+export type BrandDesign = BaseRecord & {
+  name: string;
+  materialType: BrandMaterialType;
+  templateId: string;
+  primaryColor: string;
+  accentColor: string;
+  backgroundColor: string;
+  textColor: string;
+  headingFont: "Pacifico" | "Playfair Display" | "Varela Round" | "DM Sans";
+  bodyFont: "Varela Round" | "DM Sans" | "Playfair Display";
+  showLola: boolean;
+  showSocialHandle: boolean;
+  socialHandle: string;
+  slogan: string;
+  frontHeading: string;
+  frontSubheading: string;
+  frontBody: string;
+  backHeading: string;
+  backBody: string;
+  backFooter: string;
+  loyaltyStampsTotal?: number;
+  loyaltyRewardText?: string;
+  loyaltyRuleText?: string;
+  elementsOrder: BrandDesignElement[];
+  isFavorite?: boolean;
+};
+
+export type CalendarEventCategory =
+  | "task"
+  | "order"
+  | "production"
+  | "launch"
+  | "university"
+  | "personal"
+  | "business";
+
+export type CalendarEvent = BaseRecord & {
+  title: string;
+  date: string;
+  endDate?: string;
+  startTime?: string;
+  endTime?: string;
+  category: CalendarEventCategory;
+  color?: string;
+  description?: string;
+  notes?: string;
+  linkedTaskId?: string;
+  linkedOrderId?: string;
+  linkedProjectId?: string;
+};
+
+export type NotificationType =
+  | "task-overdue"
+  | "task-upcoming"
+  | "order-deadline"
+  | "order-fulfillment"
+  | "unpaid-order"
+  | "low-yarn"
+  | "low-finished-stock"
+  | "launch"
+  | "event-reminder"
+  | "business-reminder";
+
+export type AppNotification = BaseRecord & {
+  dedupeKey: string;
+  type: NotificationType;
+  title: string;
+  message: string;
+  severity: "info" | "warning" | "urgent";
+  entityType?: string;
+  entityId?: string;
+  isRead: boolean;
+  isDismissed: boolean;
+  isArchived: boolean;
+  snoozedUntil?: string;
+  scheduledFor?: string;
+  triggeredAt: string;
+};
+
+export type Note = BaseRecord & {
+  title: string;
+  content: string;
+  category: string;
+  tags: string[];
+  isPinned: boolean;
+  isFavorite: boolean;
+};
+
+export type WishlistCategory =
+  | "product-inspiration"
+  | "patterns-techniques"
+  | "color-palettes"
+  | "packaging"
+  | "photo-content"
+  | "tools-equipment"
+  | "yarn-materials"
+  | "display-storage"
+  | "personal-wishlist";
+
+export type WishlistStatus =
+  | "planned"
+  | "researching"
+  | "purchased"
+  | "completed"
+  | "archived";
+
+export type WishlistItem = BaseRecord & {
+  title: string;
+  description?: string;
+  category: WishlistCategory;
+  imageDataUrl?: string;
+  url?: string;
+  estimatedPriceMillimes?: number;
+  priority: "low" | "medium" | "high";
+  status: WishlistStatus;
+  notes?: string;
+  sortOrder: number;
+  linkedProjectId?: string;
+  linkedTaskId?: string;
+};
+
+export type Budget = BaseRecord & {
+  name: string;
+  category: string;
+  periodType: "monthly" | "custom";
+  periodMonth?: string; // YYYY-MM
+  startDate: string;
+  endDate: string;
+  limitMillimes: number;
   notes?: string;
 };
 
@@ -230,7 +415,7 @@ class LoopiDatabase extends Dexie {
   customers!: EntityTable<Customer, "id">;
   yarnLots!: EntityTable<YarnLot, "id">;
   yarnStockBatches!: EntityTable<YarnStockBatch, "id">;
-  yarnSkeins!: EntityTable<YarnSkein, "id">; // wait, let's fix type
+  yarnSkeins!: EntityTable<YarnSkein, "id">;
   yarnAllocations!: EntityTable<YarnAllocation, "id">;
   yarnMovements!: EntityTable<YarnMovement, "id">;
   mediaAssets!: EntityTable<MediaAsset, "id">;
@@ -239,6 +424,7 @@ class LoopiDatabase extends Dexie {
   finishedStock!: EntityTable<FinishedStockItem, "id">;
   stockMovements!: EntityTable<StockMovement, "id">;
   scoopTiers!: EntityTable<ScoopTier, "id">;
+  scoopPacks!: EntityTable<ScoopPack, "id">;
   scoopOrders!: EntityTable<ScoopOrder, "id">;
   scoopCardFlips!: EntityTable<ScoopCardFlip, "id">;
   scoopCardAllocations!: EntityTable<ScoopCardAllocation, "id">;
@@ -247,6 +433,12 @@ class LoopiDatabase extends Dexie {
   patterns!: EntityTable<Pattern, "id">;
   tasks!: EntityTable<Task, "id">;
   transactions!: EntityTable<Transaction, "id">;
+  brandDesigns!: EntityTable<BrandDesign, "id">;
+  calendarEvents!: EntityTable<CalendarEvent, "id">;
+  notifications!: EntityTable<AppNotification, "id">;
+  notes!: EntityTable<Note, "id">;
+  wishlistItems!: EntityTable<WishlistItem, "id">;
+  budgets!: EntityTable<Budget, "id">;
   activityLogs!: EntityTable<ActivityLog, "id">;
   settings!: EntityTable<AppSetting, "key">;
 
@@ -326,6 +518,37 @@ class LoopiDatabase extends Dexie {
       patterns: "id, title, category, difficulty, isFavorite",
       tasks: "id, title, status, priority, dueDate",
       transactions: "id, type, category, date, orderId",
+      activityLogs: "id, action, entityType, entityId, createdAt",
+      settings: "key",
+    });
+
+    this.version(5).stores({
+      customers: "id, name, phone, email",
+      yarnLots: "id, brand, yarnName, color, supplierId",
+      yarnStockBatches: "id, yarnLotId, purchaseDate, supplierId",
+      yarnSkeins: "id, yarnLotId, status, sourceBatchId",
+      yarnAllocations: "id, yarnLotId, projectId, status",
+      yarnMovements: "id, yarnLotId, type, createdAt, referenceId",
+      mediaAssets: "id, ownerType, ownerId, createdAt",
+      products: "id, sku, name, category, isActive",
+      finishedStock: "id, productId",
+      stockMovements: "id, finishedStockId, type, createdAt",
+      scoopTiers: "id, name, isActive",
+      scoopPacks: "id, name, tierId, isActive",
+      scoopOrders: "id, orderNumber, customerId, tierId, packId, status, deadline, createdAt",
+      scoopCardFlips: "id, scoopOrderId",
+      scoopCardAllocations: "id, scoopCardFlipId, finishedStockId",
+      orders: "id, orderNumber, customerId, status, orderDate, deadline, paymentStatus",
+      orderItems: "id, orderId, productId",
+      patterns: "id, title, category, difficulty, isFavorite",
+      tasks: "id, title, status, priority, dueDate, category, sortOrder",
+      transactions: "id, type, category, date, orderId, scoopOrderId, orderType",
+      brandDesigns: "id, name, materialType, isFavorite, updatedAt",
+      calendarEvents: "id, date, category, linkedTaskId, linkedOrderId, linkedProjectId",
+      notifications: "id, dedupeKey, type, severity, isRead, isDismissed, isArchived, triggeredAt",
+      notes: "id, title, category, isPinned, isFavorite, updatedAt",
+      wishlistItems: "id, category, status, priority, sortOrder",
+      budgets: "id, category, periodType, periodMonth, startDate, endDate",
       activityLogs: "id, action, entityType, entityId, createdAt",
       settings: "key",
     });
