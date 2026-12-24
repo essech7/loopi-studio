@@ -26,8 +26,6 @@ export type YarnLot = BaseRecord & {
   weightCategory?: string;
   totalWeightGrams: number;
   remainingWeightGrams: number;
-  // Preserves stock entered in the original inventory system.
-  // It can later be converted into tracked batches or skeins.
   legacyStockGrams?: number;
   isArchived?: boolean;
   purchaseCostMillimes?: number;
@@ -104,13 +102,68 @@ export type Project = BaseRecord & {
 };
 
 export type Product = BaseRecord & {
+  sku?: string;
   name: string;
   category?: string;
   description?: string;
   basePriceMillimes?: number;
+  productionCostMillimes?: number;
   estimatedMinutes?: number;
   difficulty?: "beginner" | "intermediate" | "advanced";
+  material?: string;
+  colorTheme?: string;
+  weightGrams?: number;
   isActive: boolean;
+};
+
+export type FinishedStockItem = BaseRecord & {
+  productId: string;
+  quantityOnHand: number;
+  quantityReserved: number;
+  quantitySold: number;
+  location?: string;
+  notes?: string;
+};
+
+export type StockMovement = BaseRecord & {
+  finishedStockId: string;
+  type: "addition" | "reservation" | "release" | "fulfillment" | "adjustment";
+  quantityChange: number;
+  referenceType?: "order" | "scoop" | "manual";
+  referenceId?: string;
+  notes?: string;
+};
+
+export type ScoopTier = BaseRecord & {
+  name: string;
+  description?: string;
+  startCardCount: number;
+  priceMillimes: number;
+  isActive: boolean;
+};
+
+export type ScoopOrder = BaseRecord & {
+  orderNumber: string;
+  customerId: string;
+  tierId: string;
+  colorThemePreference?: string;
+  skipList?: string;
+  notes?: string;
+  status: "ordered" | "flipping" | "packed" | "shipped" | "completed" | "cancelled";
+  totalMillimes: number;
+};
+
+export type ScoopCardFlip = BaseRecord & {
+  scoopOrderId: string;
+  cardIndex: number;
+  cardType: "standard" | "purple" | "gold" | "wish-color";
+  isUpgraded: boolean;
+};
+
+export type ScoopCardAllocation = BaseRecord & {
+  scoopCardFlipId: string;
+  finishedStockId: string;
+  allocationType: "primary" | "bonus" | "upgrade";
 };
 
 export type Order = BaseRecord & {
@@ -177,12 +230,18 @@ class LoopiDatabase extends Dexie {
   customers!: EntityTable<Customer, "id">;
   yarnLots!: EntityTable<YarnLot, "id">;
   yarnStockBatches!: EntityTable<YarnStockBatch, "id">;
-  yarnSkeins!: EntityTable<YarnSkein, "id">;
+  yarnSkeins!: EntityTable<YarnSkein, "id">; // wait, let's fix type
   yarnAllocations!: EntityTable<YarnAllocation, "id">;
   yarnMovements!: EntityTable<YarnMovement, "id">;
   mediaAssets!: EntityTable<MediaAsset, "id">;
   projects!: EntityTable<Project, "id">;
   products!: EntityTable<Product, "id">;
+  finishedStock!: EntityTable<FinishedStockItem, "id">;
+  stockMovements!: EntityTable<StockMovement, "id">;
+  scoopTiers!: EntityTable<ScoopTier, "id">;
+  scoopOrders!: EntityTable<ScoopOrder, "id">;
+  scoopCardFlips!: EntityTable<ScoopCardFlip, "id">;
+  scoopCardAllocations!: EntityTable<ScoopCardAllocation, "id">;
   orders!: EntityTable<Order, "id">;
   orderItems!: EntityTable<OrderItem, "id">;
   patterns!: EntityTable<Pattern, "id">;
@@ -218,6 +277,50 @@ class LoopiDatabase extends Dexie {
       mediaAssets: "id, ownerType, ownerId, createdAt",
       projects: "id, name, status, startDate, deadline",
       products: "id, name, category, isActive",
+      orders: "id, orderNumber, customerId, status, orderDate, deadline",
+      orderItems: "id, orderId, productId",
+      patterns: "id, title, category, difficulty, isFavorite",
+      tasks: "id, title, status, priority, dueDate",
+      transactions: "id, type, category, date, orderId",
+      activityLogs: "id, action, entityType, entityId, createdAt",
+      settings: "key",
+    });
+
+    this.version(3).stores({
+      customers: "id, name, phone, email",
+      yarnLots: "id, brand, yarnName, color, supplierId",
+      yarnStockBatches: "id, yarnLotId, purchaseDate, supplierId",
+      yarnSkeins: "id, yarnLotId, status, sourceBatchId",
+      yarnAllocations: "id, yarnLotId, projectId, status",
+      yarnMovements: "id, yarnLotId, type, createdAt, referenceId",
+      mediaAssets: "id, ownerType, ownerId, createdAt",
+      products: "id, sku, name, category, isActive",
+      finishedStock: "id, productId",
+      stockMovements: "id, finishedStockId, type, createdAt",
+      orders: "id, orderNumber, customerId, status, orderDate, deadline",
+      orderItems: "id, orderId, productId",
+      patterns: "id, title, category, difficulty, isFavorite",
+      tasks: "id, title, status, priority, dueDate",
+      transactions: "id, type, category, date, orderId",
+      activityLogs: "id, action, entityType, entityId, createdAt",
+      settings: "key",
+    });
+
+    this.version(4).stores({
+      customers: "id, name, phone, email",
+      yarnLots: "id, brand, yarnName, color, supplierId",
+      yarnStockBatches: "id, yarnLotId, purchaseDate, supplierId",
+      yarnSkeins: "id, yarnLotId, status, sourceBatchId",
+      yarnAllocations: "id, yarnLotId, projectId, status",
+      yarnMovements: "id, yarnLotId, type, createdAt, referenceId",
+      mediaAssets: "id, ownerType, ownerId, createdAt",
+      products: "id, sku, name, category, isActive",
+      finishedStock: "id, productId",
+      stockMovements: "id, finishedStockId, type, createdAt",
+      scoopTiers: "id, name, isActive",
+      scoopOrders: "id, orderNumber, customerId, tierId, status, createdAt",
+      scoopCardFlips: "id, scoopOrderId",
+      scoopCardAllocations: "id, scoopCardFlipId, finishedStockId",
       orders: "id, orderNumber, customerId, status, orderDate, deadline",
       orderItems: "id, orderId, productId",
       patterns: "id, title, category, difficulty, isFavorite",

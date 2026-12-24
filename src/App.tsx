@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import type { LucideIcon } from "lucide-react";
@@ -27,11 +26,18 @@ import {
   Sun,
   Moon,
   Monitor,
-
 } from "lucide-react";
 import "./App.css";
 import BackupSettings from "./components/BackupSettings";
 import YarnInventory from "./components/YarnInventory";
+import ProductCatalog from "./components/ProductCatalog";
+import FinishedStock from "./components/FinishedStock";
+import MysteryScoops from "./components/MysteryScoops";
+import CustomersOrders from "./components/CustomersOrders";
+import ProjectsManager from "./components/ProjectsManager";
+import PatternLibrary from "./components/PatternLibrary";
+import PlannerTasks from "./components/PlannerTasks";
+import FinancesIdeas from "./components/FinancesIdeas";
 
 type NavItem = {
   label: string;
@@ -41,6 +47,7 @@ type NavItem = {
 
 const mainNavigation: NavItem[] = [
   { label: "Overview", icon: LayoutDashboard, description: "Your business at a glance" },
+  { label: "Mystery scoops", icon: Sparkles, description: "Mystery scoop orders & card flipping" },
   { label: "Projects", icon: FolderKanban, description: "Everything you're making" },
   { label: "Yarn inventory", icon: Package, description: "Your yarn collection" },
   { label: "Product catalog", icon: Boxes, description: "What Loopi can create" },
@@ -145,10 +152,10 @@ function Dashboard({
   onNavigate: (page: string) => void;
 }) {
   const quickActions = [
+    { label: "New scoop order", icon: Sparkles, target: "Mystery scoops" },
     { label: "Start a project", icon: FolderKanban, target: "Projects" },
-    { label: "Add yarn", icon: Package, target: "Yarn inventory" },
-    { label: "Explore patterns", icon: BookOpen, target: "Pattern library" },
-    { label: "Capture an idea", icon: Lightbulb, target: "Idea garden" },
+    { label: "Add finished stock", icon: ShoppingBag, target: "Finished stock" },
+    { label: "Record transaction", icon: Wallet, target: "Finances" },
   ];
 
   return (
@@ -157,7 +164,7 @@ function Dashboard({
         <div className="welcome-copy">
           <div className="eyebrow"><Sparkles size={14} /> YOUR LITTLE CREATIVE HEADQUARTERS</div>
           <h1>A lovely day to<br /><span>make something.</span></h1>
-          <p>Your ideas, materials and little business moments — all in one place.</p>
+          <p>Your mystery scoops, materials and business moments — all in one place.</p>
         </div>
         <div className="welcome-art" aria-hidden="true">
           <div className="art-orbit orbit-one" />
@@ -173,24 +180,24 @@ function Dashboard({
 
       <section className="stats-grid" aria-label="Business overview">
         <article className="stat-card">
-          <div className="stat-top"><span>Active orders</span><ShoppingBag size={17} /></div>
-          <div className="stat-value">—</div>
-          <div className="stat-foot">Waiting for your order data</div>
+          <div className="stat-top"><span>Mystery Scoops</span><Sparkles size={17} /></div>
+          <div className="stat-value">Ready</div>
+          <div className="stat-foot">Scoop orders & card flipping</div>
         </article>
         <article className="stat-card">
           <div className="stat-top"><span>Ongoing projects</span><FolderKanban size={17} /></div>
-          <div className="stat-value">—</div>
+          <div className="stat-value">Active</div>
           <div className="stat-foot">Your current crochet projects</div>
         </article>
         <article className="stat-card">
-          <div className="stat-top"><span>Finished stock</span><Package size={17} /></div>
-          <div className="stat-value">—</div>
+          <div className="stat-top"><span>Finished stock</span><ShoppingBag size={17} /></div>
+          <div className="stat-value">Ready</div>
           <div className="stat-foot">Ready-to-go creations</div>
         </article>
         <article className="stat-card">
-          <div className="stat-top"><span>Monthly revenue</span><Wallet size={17} /></div>
-          <div className="stat-value">— <small>TND</small></div>
-          <div className="stat-foot">Calculated from recorded sales</div>
+          <div className="stat-top"><span>Workspace currency</span><Wallet size={17} /></div>
+          <div className="stat-value">TND</div>
+          <div className="stat-foot">Local Millimes tracking</div>
         </article>
       </section>
 
@@ -225,7 +232,7 @@ function Dashboard({
           <div className="empty-activity">
             <div className="empty-icon"><Heart size={21} /></div>
             <p>Your story starts here.</p>
-            <span>Once you add projects, orders or materials, your recent activity will appear here.</span>
+            <span>Once you add mystery scoops, orders or materials, your activity will appear here.</span>
           </div>
         </section>
       </div>
@@ -233,11 +240,11 @@ function Dashboard({
       <section className="bottom-banner">
         <div className="banner-icon"><Rabbit size={25} /></div>
         <div className="banner-copy">
-          <strong>Every little loop adds up.</strong>
-          <span>Your studio is ready when you are. No rush, just creativity.</span>
+          <strong>Not just crochet, it's Loopi!</strong>
+          <span>Your mystery scoop studio is ready when you are.</span>
         </div>
-        <button onClick={() => onNavigate("Idea garden")} className="banner-link">
-          Visit the idea garden <ChevronRight size={16} />
+        <button onClick={() => onNavigate("Mystery scoops")} className="banner-link">
+          Open mystery scoops <ChevronRight size={16} />
         </button>
       </section>
     </div>
@@ -256,14 +263,13 @@ function EmptyModule({ page }: { page: string }) {
       <p>{pageDescriptions[page] ?? "Make your workspace feel just right."}</p>
       <div className="coming-note">
         <Sparkles size={16} />
-        <span>This space is ready for us to build. We'll connect it to your real business data as we develop each module.</span>
+        <span>This space is ready for your creative studio workflow.</span>
       </div>
     </div>
   );
 }
 
 type ThemePreference = "light" | "dark" | "system";
-
 
 function ThemeSettings({
   theme,
@@ -350,9 +356,8 @@ function ThemeSettings({
   );
 }
 
-
 function App() {
-    const [activePage, setActivePage] = useState("Overview");
+  const [activePage, setActivePage] = useState("Overview");
   const [menuOpen, setMenuOpen] = useState(false);
 
   const [theme, setTheme] = useState<ThemePreference>(() => {
@@ -397,7 +402,7 @@ function App() {
     }
   }, [theme]);
 
-    const navigate = (page: string) => setActivePage(page);
+  const navigate = (page: string) => setActivePage(page);
 
   return (
     <div className="app-shell">
@@ -423,7 +428,7 @@ function App() {
             </div>
           </div>
 
-                    <div className="topbar-right">
+          <div className="topbar-right">
             <button
               className="theme-toggle"
               onClick={() =>
@@ -452,21 +457,37 @@ function App() {
               exit={{ opacity: 0, y: -5 }}
               transition={{ duration: 0.2, ease: "easeOut" }}
             >
-                            {activePage === "Overview" ? (
-  <Dashboard onNavigate={navigate} />
-) : activePage === "Settings" ? (
-  <ThemeSettings theme={theme} onThemeChange={setTheme} />
-) : activePage === "Yarn inventory" ? (
-  <YarnInventory />
-) : (
-  <EmptyModule page={activePage} />
-)}
+              {activePage === "Overview" ? (
+                <Dashboard onNavigate={navigate} />
+              ) : activePage === "Settings" ? (
+                <ThemeSettings theme={theme} onThemeChange={setTheme} />
+              ) : activePage === "Yarn inventory" ? (
+                <YarnInventory />
+              ) : activePage === "Product catalog" ? (
+                <ProductCatalog />
+              ) : activePage === "Finished stock" ? (
+                <FinishedStock />
+              ) : activePage === "Mystery scoops" ? (
+                <MysteryScoops />
+              ) : activePage === "Orders & customers" ? (
+                <CustomersOrders />
+              ) : activePage === "Projects" ? (
+                <ProjectsManager />
+              ) : activePage === "Pattern library" ? (
+                <PatternLibrary />
+              ) : activePage === "Planner" ? (
+                <PlannerTasks />
+              ) : activePage === "Finances" || activePage === "Idea garden" ? (
+                <FinancesIdeas />
+              ) : (
+                <EmptyModule page={activePage} />
+              )}
             </motion.div>
           </AnimatePresence>
 
           <footer className="page-footer">
             <span>LOOPI STUDIO</span>
-            <span>Made with care, one stitch at a time.</span>
+            <span>Not just crochet, it's Loopi!</span>
           </footer>
         </div>
       </main>

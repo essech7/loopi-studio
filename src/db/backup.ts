@@ -1,7 +1,7 @@
 import { db } from "./database";
 
 const BACKUP_FORMAT = "loopi-studio-backup";
-const BACKUP_FORMAT_VERSION = 2;
+const BACKUP_FORMAT_VERSION = 4;
 
 const legacyTableNames = [
   "customers",
@@ -23,6 +23,12 @@ const newTableNames = [
   "yarnAllocations",
   "yarnMovements",
   "mediaAssets",
+  "finishedStock",
+  "stockMovements",
+  "scoopTiers",
+  "scoopOrders",
+  "scoopCardFlips",
+  "scoopCardAllocations",
 ] as const;
 
 const tableNames = [
@@ -143,6 +149,12 @@ export async function createBackup(): Promise<LoopiBackup> {
     mediaAssets,
     projects,
     products,
+    finishedStock,
+    stockMovements,
+    scoopTiers,
+    scoopOrders,
+    scoopCardFlips,
+    scoopCardAllocations,
     orders,
     orderItems,
     patterns,
@@ -160,6 +172,12 @@ export async function createBackup(): Promise<LoopiBackup> {
     prepareMediaAssets(),
     db.projects.toArray(),
     db.products.toArray(),
+    db.finishedStock.toArray(),
+    db.stockMovements.toArray(),
+    db.scoopTiers.toArray(),
+    db.scoopOrders.toArray(),
+    db.scoopCardFlips.toArray(),
+    db.scoopCardAllocations.toArray(),
     db.orders.toArray(),
     db.orderItems.toArray(),
     db.patterns.toArray(),
@@ -185,6 +203,12 @@ export async function createBackup(): Promise<LoopiBackup> {
       mediaAssets,
       projects,
       products,
+      finishedStock,
+      stockMovements,
+      scoopTiers,
+      scoopOrders,
+      scoopCardFlips,
+      scoopCardAllocations,
       orders,
       orderItems,
       patterns,
@@ -232,6 +256,8 @@ function validateBackup(value: unknown): LoopiBackup {
 
   if (
     backup.formatVersion !== 1 &&
+    backup.formatVersion !== 2 &&
+    backup.formatVersion !== 3 &&
     backup.formatVersion !== BACKUP_FORMAT_VERSION
   ) {
     throw new Error("This backup format is not supported.");
@@ -254,7 +280,6 @@ function validateBackup(value: unknown): LoopiBackup {
   const sourceData = backup.data as Record<string, unknown>;
   const normalizedData = {} as BackupData;
 
-  // Original tables are required in every supported backup.
   for (const tableName of legacyTableNames) {
     const records = sourceData[tableName];
 
@@ -265,12 +290,10 @@ function validateBackup(value: unknown): LoopiBackup {
     normalizedData[tableName] = records;
   }
 
-  // Version 1 backups predate the new inventory tables.
-  // Their missing tables are safely initialized as empty.
   for (const tableName of newTableNames) {
     const records = sourceData[tableName];
 
-    if (records === undefined && backup.databaseVersion === 1) {
+    if (records === undefined && backup.databaseVersion <= 3) {
       normalizedData[tableName] = [];
       continue;
     }
@@ -320,10 +343,8 @@ export async function restoreBackup(file: File): Promise<RestoreSummary> {
 
   await db.open();
 
-  // Validate all records before touching the current database.
   const backup = validateBackup(parsed);
 
-  // Convert image data back into real Blob objects before the transaction.
   const mediaAssets = restoreMediaAssets(backup.data.mediaAssets);
 
   const restoreData: BackupData = {
@@ -340,8 +361,6 @@ export async function restoreBackup(file: File): Promise<RestoreSummary> {
     0
   );
 
-  // All database changes happen in one transaction.
-  // If an operation fails, IndexedDB rolls the transaction back.
   await db.transaction(
     "rw",
     [
@@ -354,6 +373,12 @@ export async function restoreBackup(file: File): Promise<RestoreSummary> {
       db.mediaAssets,
       db.projects,
       db.products,
+      db.finishedStock,
+      db.stockMovements,
+      db.scoopTiers,
+      db.scoopOrders,
+      db.scoopCardFlips,
+      db.scoopCardAllocations,
       db.orders,
       db.orderItems,
       db.patterns,
@@ -377,6 +402,12 @@ export async function restoreBackup(file: File): Promise<RestoreSummary> {
         db.mediaAssets.bulkPut(restoreData.mediaAssets as never[]),
         db.projects.bulkPut(restoreData.projects as never[]),
         db.products.bulkPut(restoreData.products as never[]),
+        db.finishedStock.bulkPut(restoreData.finishedStock as never[]),
+        db.stockMovements.bulkPut(restoreData.stockMovements as never[]),
+        db.scoopTiers.bulkPut(restoreData.scoopTiers as never[]),
+        db.scoopOrders.bulkPut(restoreData.scoopOrders as never[]),
+        db.scoopCardFlips.bulkPut(restoreData.scoopCardFlips as never[]),
+        db.scoopCardAllocations.bulkPut(restoreData.scoopCardAllocations as never[]),
         db.orders.bulkPut(restoreData.orders as never[]),
         db.orderItems.bulkPut(restoreData.orderItems as never[]),
         db.patterns.bulkPut(restoreData.patterns as never[]),
