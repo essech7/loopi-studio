@@ -69,8 +69,8 @@ export default function YarnInventory() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
-  async function refresh() {
-    setLoading(true);
+  async function refresh(showLoading = true) {
+    if (showLoading) setLoading(true);
 
     try {
       const [lots, batches, skeins, movements, allocations] =
@@ -91,12 +91,16 @@ export default function YarnInventory() {
       console.error("Could not load yarn inventory:", err);
       setError("We couldn't load your yarn inventory. Please refresh.");
     } finally {
-      setLoading(false);
+      if (showLoading) setLoading(false);
     }
   }
 
   useEffect(() => {
-    void refresh();
+    const timer = setTimeout(() => {
+      void refresh(false);
+    }, 0);
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const stockByLot = useMemo(() => {
