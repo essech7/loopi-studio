@@ -1,4 +1,3 @@
-
 import Dexie, { type EntityTable } from "dexie";
 
 // All records use local IDs and timestamps.
@@ -27,8 +26,70 @@ export type YarnLot = BaseRecord & {
   weightCategory?: string;
   totalWeightGrams: number;
   remainingWeightGrams: number;
+  // Preserves stock entered in the original inventory system.
+  // It can later be converted into tracked batches or skeins.
+  legacyStockGrams?: number;
+  isArchived?: boolean;
   purchaseCostMillimes?: number;
   supplierId?: string;
+  notes?: string;
+};
+
+export type YarnStockBatch = BaseRecord & {
+  yarnLotId: string;
+  quantity: number;
+  skeinWeightGrams: number;
+  purchaseDate?: string;
+  supplierId?: string;
+  purchaseCostMillimes?: number;
+  notes?: string;
+};
+
+export type YarnSkein = BaseRecord & {
+  yarnLotId: string;
+  sourceBatchId?: string;
+  initialWeightGrams: number;
+  remainingWeightGrams: number;
+  status: "available" | "depleted" | "archived";
+  openedAt?: string;
+  notes?: string;
+};
+
+export type YarnAllocation = BaseRecord & {
+  yarnLotId: string;
+  projectId: string;
+  reservedGrams: number;
+  consumedGrams: number;
+  status: "reserved" | "partially-consumed" | "consumed" | "released";
+  notes?: string;
+};
+
+export type YarnMovement = BaseRecord & {
+  yarnLotId: string;
+  type:
+    | "purchase"
+    | "opened"
+    | "reservation"
+    | "release"
+    | "consumption"
+    | "adjustment"
+    | "waste"
+    | "legacy-migration";
+  quantityGrams: number;
+  quantitySkeins?: number;
+  referenceType?: "project" | "batch" | "skein" | "manual";
+  referenceId?: string;
+  description: string;
+  notes?: string;
+};
+
+export type MediaAsset = BaseRecord & {
+  ownerType: "yarn" | "project" | "product" | "order" | "pattern" | "other";
+  ownerId: string;
+  filename: string;
+  mimeType: string;
+  sizeBytes: number;
+  blob: Blob;
   notes?: string;
 };
 
@@ -115,6 +176,11 @@ export type AppSetting = {
 class LoopiDatabase extends Dexie {
   customers!: EntityTable<Customer, "id">;
   yarnLots!: EntityTable<YarnLot, "id">;
+  yarnStockBatches!: EntityTable<YarnStockBatch, "id">;
+  yarnSkeins!: EntityTable<YarnSkein, "id">;
+  yarnAllocations!: EntityTable<YarnAllocation, "id">;
+  yarnMovements!: EntityTable<YarnMovement, "id">;
+  mediaAssets!: EntityTable<MediaAsset, "id">;
   projects!: EntityTable<Project, "id">;
   products!: EntityTable<Product, "id">;
   orders!: EntityTable<Order, "id">;
@@ -131,6 +197,25 @@ class LoopiDatabase extends Dexie {
     this.version(1).stores({
       customers: "id, name, phone, email",
       yarnLots: "id, brand, yarnName, color, supplierId",
+      projects: "id, name, status, startDate, deadline",
+      products: "id, name, category, isActive",
+      orders: "id, orderNumber, customerId, status, orderDate, deadline",
+      orderItems: "id, orderId, productId",
+      patterns: "id, title, category, difficulty, isFavorite",
+      tasks: "id, title, status, priority, dueDate",
+      transactions: "id, type, category, date, orderId",
+      activityLogs: "id, action, entityType, entityId, createdAt",
+      settings: "key",
+    });
+
+    this.version(2).stores({
+      customers: "id, name, phone, email",
+      yarnLots: "id, brand, yarnName, color, supplierId",
+      yarnStockBatches: "id, yarnLotId, purchaseDate, supplierId",
+      yarnSkeins: "id, yarnLotId, status, sourceBatchId",
+      yarnAllocations: "id, yarnLotId, projectId, status",
+      yarnMovements: "id, yarnLotId, type, createdAt, referenceId",
+      mediaAssets: "id, ownerType, ownerId, createdAt",
       projects: "id, name, status, startDate, deadline",
       products: "id, name, category, isActive",
       orders: "id, orderNumber, customerId, status, orderDate, deadline",

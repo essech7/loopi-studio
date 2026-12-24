@@ -1,10 +1,9 @@
-
 import { db } from "./database";
 
 const BACKUP_FORMAT = "loopi-studio-backup";
-const BACKUP_FORMAT_VERSION = 1;
+const BACKUP_FORMAT_VERSION = 2;
 
-const tableNames = [
+const legacyTableNames = [
   "customers",
   "yarnLots",
   "projects",
@@ -16,6 +15,19 @@ const tableNames = [
   "transactions",
   "activityLogs",
   "settings",
+] as const;
+
+const newTableNames = [
+  "yarnStockBatches",
+  "yarnSkeins",
+  "yarnAllocations",
+  "yarnMovements",
+  "mediaAssets",
+] as const;
+
+const tableNames = [
+  ...legacyTableNames,
+  ...newTableNames,
 ] as const;
 
 type TableName = (typeof tableNames)[number];
@@ -37,12 +49,98 @@ export type RestoreSummary = {
   tableCounts: Record<TableName, number>;
 };
 
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      const result = reader.result;
+
+      if (typeof result !== "string") {
+        reject(new Error("Could not read an image attachment."));
+        return;
+      }
+
+      const separatorIndex = result.indexOf(",");
+
+      if (separatorIndex === -1) {
+        reject(new Error("Could not encode an image attachment."));
+        return;
+      }
+
+      resolve(result.slice(separatorIndex + 1));
+    };
+
+    reader.onerror = () => {
+      reject(new Error("Could not read an image attachment."));
+    };
+
+    reader.readAsDataURL(blob);
+  });
+}
+
+function base64ToBlob(base64: string, mimeType: string): Blob {
+  const binary = atob(base64);
+  const bytes = new Uint8Array(binary.length);
+
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+
+  return new Blob([bytes], { type: mimeType });
+}
+
+async function prepareMediaAssets(): Promise<unknown[]> {
+  const assets = await db.mediaAssets.toArray();
+
+  return Promise.all(
+    assets.map(async (asset) => {
+      const { blob, ...metadata } = asset;
+
+      return {
+        ...metadata,
+        blobBase64: await blobToBase64(blob),
+      };
+    })
+  );
+}
+
+function restoreMediaAssets(records: unknown[]): unknown[] {
+  return records.map((record) => {
+    if (!record || typeof record !== "object") {
+      throw new Error("An image attachment in the backup is invalid.");
+    }
+
+    const asset = record as Record<string, unknown>;
+
+    if (typeof asset.blobBase64 !== "string") {
+      throw new Error("An image attachment is missing its image data.");
+    }
+
+    if (typeof asset.mimeType !== "string") {
+      throw new Error("An image attachment is missing its file type.");
+    }
+
+    const { blobBase64, ...metadata } = asset;
+
+    return {
+      ...metadata,
+      blob: base64ToBlob(blobBase64, asset.mimeType),
+    };
+  });
+}
+
 export async function createBackup(): Promise<LoopiBackup> {
   await db.open();
 
   const [
     customers,
     yarnLots,
+    yarnStockBatches,
+    yarnSkeins,
+    yarnAllocations,
+    yarnMovements,
+    mediaAssets,
     projects,
     products,
     orders,
@@ -55,6 +153,11 @@ export async function createBackup(): Promise<LoopiBackup> {
   ] = await Promise.all([
     db.customers.toArray(),
     db.yarnLots.toArray(),
+    db.yarnStockBatches.toArray(),
+    db.yarnSkeins.toArray(),
+    db.yarnAllocations.toArray(),
+    db.yarnMovements.toArray(),
+    prepareMediaAssets(),
     db.projects.toArray(),
     db.products.toArray(),
     db.orders.toArray(),
@@ -75,6 +178,11 @@ export async function createBackup(): Promise<LoopiBackup> {
     data: {
       customers,
       yarnLots,
+      yarnStockBatches,
+      yarnSkeins,
+      yarnAllocations,
+      yarnMovements,
+      mediaAssets,
       projects,
       products,
       orders,
@@ -90,7 +198,6 @@ export async function createBackup(): Promise<LoopiBackup> {
 
 export async function downloadBackup(): Promise<void> {
   const backup = await createBackup();
-
   const json = JSON.stringify(backup, null, 2);
 
   const blob = new Blob([json], {
@@ -109,7 +216,7 @@ export async function downloadBackup(): Promise<void> {
   link.click();
   link.remove();
 
- window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function validateBackup(value: unknown): LoopiBackup {
@@ -123,13 +230,20 @@ function validateBackup(value: unknown): LoopiBackup {
     throw new Error("This file is not a Loopi Studio backup.");
   }
 
-  if (backup.formatVersion !== BACKUP_FORMAT_VERSION) {
+  if (
+    backup.formatVersion !== 1 &&
+    backup.formatVersion !== BACKUP_FORMAT_VERSION
+  ) {
     throw new Error("This backup format is not supported.");
   }
 
-  if (backup.databaseVersion !== db.verno) {
+  if (
+    typeof backup.databaseVersion !== "number" ||
+    backup.databaseVersion < 1 ||
+    backup.databaseVersion > db.verno
+  ) {
     throw new Error(
-      `Database version mismatch. This backup uses version ${backup.databaseVersion}, but this app uses version ${db.verno}.`
+      `This backup uses database version ${backup.databaseVersion}, which this app cannot restore.`
     );
   }
 
@@ -137,16 +251,41 @@ function validateBackup(value: unknown): LoopiBackup {
     throw new Error("The backup does not contain database records.");
   }
 
-  for (const tableName of tableNames) {
-    const records = backup.data[tableName];
+  const sourceData = backup.data as Record<string, unknown>;
+  const normalizedData = {} as BackupData;
+
+  // Original tables are required in every supported backup.
+  for (const tableName of legacyTableNames) {
+    const records = sourceData[tableName];
 
     if (!Array.isArray(records)) {
       throw new Error(`Invalid or missing data for ${tableName}.`);
     }
 
+    normalizedData[tableName] = records;
+  }
+
+  // Version 1 backups predate the new inventory tables.
+  // Their missing tables are safely initialized as empty.
+  for (const tableName of newTableNames) {
+    const records = sourceData[tableName];
+
+    if (records === undefined && backup.databaseVersion === 1) {
+      normalizedData[tableName] = [];
+      continue;
+    }
+
+    if (!Array.isArray(records)) {
+      throw new Error(`Invalid or missing data for ${tableName}.`);
+    }
+
+    normalizedData[tableName] = records;
+  }
+
+  for (const tableName of tableNames) {
     const keyField = tableName === "settings" ? "key" : "id";
 
-    for (const record of records) {
+    for (const record of normalizedData[tableName]) {
       if (
         !record ||
         typeof record !== "object" ||
@@ -158,27 +297,42 @@ function validateBackup(value: unknown): LoopiBackup {
     }
   }
 
-  return backup as LoopiBackup;
+  return {
+    format: BACKUP_FORMAT,
+    formatVersion: backup.formatVersion,
+    appName: backup.appName ?? "Loopi Studio",
+    databaseVersion: backup.databaseVersion,
+    exportedAt: backup.exportedAt ?? "",
+    data: normalizedData,
+  };
 }
 
 export async function restoreBackup(file: File): Promise<RestoreSummary> {
-  const text = await file.text();
+  const fileText = await file.text();
 
   let parsed: unknown;
 
   try {
-    parsed = JSON.parse(text);
+    parsed = JSON.parse(fileText);
   } catch {
     throw new Error("The selected file is not valid JSON.");
   }
 
   await db.open();
 
-  // Validate everything before touching existing database records.
+  // Validate all records before touching the current database.
   const backup = validateBackup(parsed);
 
+  // Convert image data back into real Blob objects before the transaction.
+  const mediaAssets = restoreMediaAssets(backup.data.mediaAssets);
+
+  const restoreData: BackupData = {
+    ...backup.data,
+    mediaAssets,
+  };
+
   const tableCounts = Object.fromEntries(
-    tableNames.map((name) => [name, backup.data[name].length])
+    tableNames.map((name) => [name, restoreData[name].length])
   ) as Record<TableName, number>;
 
   const recordCount = Object.values(tableCounts).reduce(
@@ -186,13 +340,18 @@ export async function restoreBackup(file: File): Promise<RestoreSummary> {
     0
   );
 
-  // All table changes happen in one transaction.
-  // If an operation fails, IndexedDB rolls back the transaction.
+  // All database changes happen in one transaction.
+  // If an operation fails, IndexedDB rolls the transaction back.
   await db.transaction(
     "rw",
     [
       db.customers,
       db.yarnLots,
+      db.yarnStockBatches,
+      db.yarnSkeins,
+      db.yarnAllocations,
+      db.yarnMovements,
+      db.mediaAssets,
       db.projects,
       db.products,
       db.orders,
@@ -204,32 +363,27 @@ export async function restoreBackup(file: File): Promise<RestoreSummary> {
       db.settings,
     ],
     async () => {
-      await Promise.all([
-        db.customers.clear(),
-        db.yarnLots.clear(),
-        db.projects.clear(),
-        db.products.clear(),
-        db.orders.clear(),
-        db.orderItems.clear(),
-        db.patterns.clear(),
-        db.tasks.clear(),
-        db.transactions.clear(),
-        db.activityLogs.clear(),
-        db.settings.clear(),
-      ]);
+      await Promise.all(
+        tableNames.map((name) => db.table(name).clear())
+      );
 
       await Promise.all([
-        db.customers.bulkPut(backup.data.customers as never[]),
-        db.yarnLots.bulkPut(backup.data.yarnLots as never[]),
-        db.projects.bulkPut(backup.data.projects as never[]),
-        db.products.bulkPut(backup.data.products as never[]),
-        db.orders.bulkPut(backup.data.orders as never[]),
-        db.orderItems.bulkPut(backup.data.orderItems as never[]),
-        db.patterns.bulkPut(backup.data.patterns as never[]),
-        db.tasks.bulkPut(backup.data.tasks as never[]),
-        db.transactions.bulkPut(backup.data.transactions as never[]),
-        db.activityLogs.bulkPut(backup.data.activityLogs as never[]),
-        db.settings.bulkPut(backup.data.settings as never[]),
+        db.customers.bulkPut(restoreData.customers as never[]),
+        db.yarnLots.bulkPut(restoreData.yarnLots as never[]),
+        db.yarnStockBatches.bulkPut(restoreData.yarnStockBatches as never[]),
+        db.yarnSkeins.bulkPut(restoreData.yarnSkeins as never[]),
+        db.yarnAllocations.bulkPut(restoreData.yarnAllocations as never[]),
+        db.yarnMovements.bulkPut(restoreData.yarnMovements as never[]),
+        db.mediaAssets.bulkPut(restoreData.mediaAssets as never[]),
+        db.projects.bulkPut(restoreData.projects as never[]),
+        db.products.bulkPut(restoreData.products as never[]),
+        db.orders.bulkPut(restoreData.orders as never[]),
+        db.orderItems.bulkPut(restoreData.orderItems as never[]),
+        db.patterns.bulkPut(restoreData.patterns as never[]),
+        db.tasks.bulkPut(restoreData.tasks as never[]),
+        db.transactions.bulkPut(restoreData.transactions as never[]),
+        db.activityLogs.bulkPut(restoreData.activityLogs as never[]),
+        db.settings.bulkPut(restoreData.settings as never[]),
       ]);
     }
   );

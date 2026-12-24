@@ -31,6 +31,7 @@ import {
 } from "lucide-react";
 import "./App.css";
 import BackupSettings from "./components/BackupSettings";
+import YarnInventory from "./components/YarnInventory";
 
 type NavItem = {
   label: string;
@@ -452,15 +453,14 @@ function App() {
               transition={{ duration: 0.2, ease: "easeOut" }}
             >
                             {activePage === "Overview" ? (
-                <Dashboard onNavigate={navigate} />
-              ) : activePage === "Settings" ? (
-                <ThemeSettings
-                  theme={theme}
-                  onThemeChange={setTheme}
-                />
-              ) : (
-                <EmptyModule page={activePage} />
-              )}
+  <Dashboard onNavigate={navigate} />
+) : activePage === "Settings" ? (
+  <ThemeSettings theme={theme} onThemeChange={setTheme} />
+) : activePage === "Yarn inventory" ? (
+  <YarnInventory />
+) : (
+  <EmptyModule page={activePage} />
+)}
             </motion.div>
           </AnimatePresence>
 
