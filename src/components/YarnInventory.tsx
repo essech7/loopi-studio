@@ -20,6 +20,12 @@ import {
   RefreshCw,
   X,
 } from "lucide-react";
+import ConfirmModal from "./ConfirmModal";
+import { playAtelierSound } from "../utils/lolaAssets";
+
+type ConfirmTarget =
+  | { kind: "archive"; lot: YarnLot }
+  | { kind: "delete"; lot: YarnLot };
 
 type InventoryTab = "overview" | "collection" | "history";
 
@@ -68,6 +74,7 @@ export default function YarnInventory() {
 
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [confirmTarget, setConfirmTarget] = useState<ConfirmTarget | null>(null);
 
   async function refresh(showLoading = true) {
     if (showLoading) setLoading(true);
@@ -261,59 +268,57 @@ export default function YarnInventory() {
   }
 }
 
-  async function archiveYarn(lot: YarnLot) {
-  if (
-    !window.confirm(
-      `Archive ${lot.brand} · ${lot.yarnName} · ${lot.color}? Its stock and history will be preserved.`
-    )
-  ) return;
-
-  await db.yarnLots.update(lot.id, {
-    isArchived: true,
-    updatedAt: new Date().toISOString(),
-  });
-
-  await refresh();
-}
-
-async function restoreYarn(lot: YarnLot) {
-  await db.yarnLots.update(lot.id, {
-    isArchived: false,
-    updatedAt: new Date().toISOString(),
-  });
-
-  await refresh();
-}
-
-async function deleteYarn(lot: YarnLot) {
-  const [batches, skeins, allocations, movements] = await Promise.all([
-    db.yarnStockBatches.where("yarnLotId").equals(lot.id).count(),
-    db.yarnSkeins.where("yarnLotId").equals(lot.id).count(),
-    db.yarnAllocations.where("yarnLotId").equals(lot.id).count(),
-    db.yarnMovements.where("yarnLotId").equals(lot.id).count(),
-  ]);
-
-  if (batches || skeins || allocations || movements) {
-    setError(
-      "This yarn has stock or history. Archive it instead to preserve your records."
-    );
-    return;
+  function archiveYarn(lot: YarnLot) {
+    setConfirmTarget({ kind: "archive", lot });
   }
 
-  if (
-    !window.confirm(
-      `Permanently delete ${lot.brand} · ${lot.yarnName} · ${lot.color}? This cannot be undone.`
-    )
-  ) return;
-
-  await db.yarnLots.delete(lot.id);
-
-  if (selectedLotId === lot.id) {
-    setSelectedLotId("");
+  async function restoreYarn(lot: YarnLot) {
+    await db.yarnLots.update(lot.id, {
+      isArchived: false,
+      updatedAt: new Date().toISOString(),
+    });
+    playAtelierSound("save");
+    await refresh();
   }
 
-  await refresh();
-}
+  async function deleteYarn(lot: YarnLot) {
+    const [batches, skeins, allocations, movements] = await Promise.all([
+      db.yarnStockBatches.where("yarnLotId").equals(lot.id).count(),
+      db.yarnSkeins.where("yarnLotId").equals(lot.id).count(),
+      db.yarnAllocations.where("yarnLotId").equals(lot.id).count(),
+      db.yarnMovements.where("yarnLotId").equals(lot.id).count(),
+    ]);
+
+    if (batches || skeins || allocations || movements) {
+      setError(
+        "This yarn has stock or history. Archive it instead to preserve your records."
+      );
+      return;
+    }
+
+    setConfirmTarget({ kind: "delete", lot });
+  }
+
+  async function executeConfirmedYarnAction() {
+    if (!confirmTarget) return;
+    const target = confirmTarget;
+    setConfirmTarget(null);
+    if (target.kind === "archive") {
+      await db.yarnLots.update(target.lot.id, {
+        isArchived: true,
+        updatedAt: new Date().toISOString(),
+      });
+      playAtelierSound("save");
+      await refresh();
+    } else {
+      await db.yarnLots.delete(target.lot.id);
+      if (selectedLotId === target.lot.id) {
+        setSelectedLotId("");
+      }
+      playAtelierSound("save");
+      await refresh();
+    }
+  }
   async function addStock(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError("");
@@ -796,6 +801,22 @@ async function deleteYarn(lot: YarnLot) {
           </form>
         </div>
       )}
+
+      <ConfirmModal
+        open={Boolean(confirmTarget)}
+        title={confirmTarget?.kind === "archive" ? "Archive yarn lot?" : "Delete yarn lot?"}
+        message={
+          confirmTarget?.kind === "archive"
+            ? `Archive ${confirmTarget.lot.brand} · ${confirmTarget.lot.yarnName} · ${confirmTarget.lot.color}? Its stock and history will be preserved.`
+            : confirmTarget
+            ? `Permanently delete ${confirmTarget.lot.brand} · ${confirmTarget.lot.yarnName} · ${confirmTarget.lot.color}? This cannot be undone.`
+            : ""
+        }
+        confirmLabel={confirmTarget?.kind === "archive" ? "Archive yarn" : "Delete permanently"}
+        danger={confirmTarget?.kind === "delete"}
+        onConfirm={() => void executeConfirmedYarnAction()}
+        onCancel={() => setConfirmTarget(null)}
+      />
     </section>
   );
 }
@@ -851,6 +872,11 @@ function YarnRow({
       <div className="yarn-row-stock">
         <strong>{grams(item.available)}</strong>
         <small>available</small>
+        {!archived && item.available <= 100 && (
+          <span className="status-badge pending" style={{ marginTop: 4 }}>
+            {item.available <= 0 ? "Out of stock" : "Low stock"}
+          </span>
+        )}
         {item.reserved > 0 && (
           <small>{grams(item.reserved)} reserved</small>
         )}

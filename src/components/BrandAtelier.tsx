@@ -20,7 +20,13 @@ import {
   Layers,
   X,
   GripVertical,
+  Undo2,
+  Redo2,
+  ZoomIn,
+  ZoomOut,
+  ImageDown,
 } from "lucide-react";
+import { AnimatePresence, motion } from "motion/react";
 import {
   db,
   createId,
@@ -30,6 +36,8 @@ import {
   type BrandMaterialType,
 } from "../db/database";
 import { logActivity } from "../utils/format";
+import { playAtelierSound } from "../utils/lolaAssets";
+import { ATELIER_SPRING } from "../utils/motionTokens";
 import LolaMascot from "./LolaMascot";
 import ConfirmModal from "./ConfirmModal";
 
@@ -70,53 +78,53 @@ type TemplatePreset = {
 
 const TEMPLATES: TemplatePreset[] = [
   {
+    id: "parchment-botanical",
+    name: "Parchment Botanical",
+    primaryColor: "#44364D",
+    accentColor: "#B39A6B",
+    backgroundColor: "#F3EBDD",
+    textColor: "#2F2633",
+    headingFont: "Cormorant Garamond",
+    bodyFont: "DM Sans",
+  },
+  {
     id: "lavender-cloud",
     name: "Lavender Cloud",
     primaryColor: "#49345e",
-    accentColor: "#d9b4d4",
+    accentColor: "#B99BCB",
     backgroundColor: "#f7f2fb",
     textColor: "#382447",
     headingFont: "Pacifico",
-    bodyFont: "Varela Round",
+    bodyFont: "DM Sans",
   },
   {
     id: "warm-cream",
     name: "Warm Cream Blossom",
     primaryColor: "#5c3f59",
-    accentColor: "#e8b4c8",
+    accentColor: "#B98C91",
     backgroundColor: "#fcf8f2",
     textColor: "#40313d",
-    headingFont: "Playfair Display",
+    headingFont: "Cormorant Garamond",
     bodyFont: "DM Sans",
   },
   {
     id: "plum-signature",
-    name: "Plum Signature",
-    primaryColor: "#f6eefb",
-    accentColor: "#e7b9ce",
-    backgroundColor: "#49345e",
-    textColor: "#f8f3fb",
-    headingFont: "Pacifico",
-    bodyFont: "Varela Round",
-  },
-  {
-    id: "pink-sparkle",
-    name: "Pink Sparkle",
-    primaryColor: "#6d375b",
-    accentColor: "#a27ec2",
-    backgroundColor: "#fdf1f6",
-    textColor: "#48263d",
-    headingFont: "Pacifico",
-    bodyFont: "Varela Round",
+    name: "Conservatory Plum",
+    primaryColor: "#F3EBDD",
+    accentColor: "#B39A6B",
+    backgroundColor: "#3E2F47",
+    textColor: "#F6EFE2",
+    headingFont: "Cormorant Garamond",
+    bodyFont: "DM Sans",
   },
   {
     id: "minimal-stitch",
     name: "Minimal Stitch",
     primaryColor: "#3b2c49",
-    accentColor: "#9270b3",
+    accentColor: "#76518D",
     backgroundColor: "#ffffff",
     textColor: "#342b3b",
-    headingFont: "Varela Round",
+    headingFont: "DM Sans",
     bodyFont: "DM Sans",
   },
 ];
@@ -319,6 +327,9 @@ export default function BrandAtelier() {
   const [otherType, setOtherType] = useState<BrandMaterialType>("packaging-insert");
   const [deleteTarget, setDeleteTarget] = useState<BrandDesign | null>(null);
   const [dragIndex, setDragIndex] = useState<number | null>(null);
+  const [undoStack, setUndoStack] = useState<BrandDesign[]>([]);
+  const [redoStack, setRedoStack] = useState<BrandDesign[]>([]);
+  const [zoom, setZoom] = useState<number>(1);
 
   async function refresh() {
     try {
@@ -359,13 +370,38 @@ export default function BrandAtelier() {
     );
   }
 
+  function pushHistory(prev: BrandDesign) {
+    setUndoStack((s) => [...s.slice(-19), prev]);
+    setRedoStack([]);
+  }
+
+  function handleUndo() {
+    if (!activeDesign || undoStack.length === 0) return;
+    const prev = undoStack[undoStack.length - 1];
+    setUndoStack((s) => s.slice(0, -1));
+    setRedoStack((r) => [...r, activeDesign]);
+    setActiveDesign(prev);
+    playAtelierSound("button");
+  }
+
+  function handleRedo() {
+    if (!activeDesign || redoStack.length === 0) return;
+    const next = redoStack[redoStack.length - 1];
+    setRedoStack((r) => r.slice(0, -1));
+    setUndoStack((s) => [...s, activeDesign]);
+    setActiveDesign(next);
+    playAtelierSound("button");
+  }
+
   function updateField<K extends keyof BrandDesign>(key: K, value: BrandDesign[K]) {
     if (!activeDesign) return;
+    pushHistory(activeDesign);
     setActiveDesign({ ...activeDesign, [key]: value });
   }
 
   function applyTemplate(tpl: TemplatePreset) {
     if (!activeDesign) return;
+    pushHistory(activeDesign);
     setActiveDesign({
       ...activeDesign,
       templateId: tpl.id,
@@ -376,6 +412,7 @@ export default function BrandAtelier() {
       headingFont: tpl.headingFont,
       bodyFont: tpl.bodyFont,
     });
+    playAtelierSound("select");
   }
 
   async function saveCurrentDesign() {
@@ -459,6 +496,45 @@ export default function BrandAtelier() {
     a.click();
     a.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    playAtelierSound("save");
+  }
+
+  function exportPng(side: "front" | "back") {
+    if (!activeDesign) return;
+    const svg = buildSvgExport(activeDesign, side);
+    const svgBlob = new Blob([svg], { type: "image/svg+xml;charset=utf-8" });
+    const url = URL.createObjectURL(svgBlob);
+    const img = new Image();
+    img.onload = () => {
+      const scale = 2;
+      const canvas = document.createElement("canvas");
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext("2d");
+      if (ctx) {
+        ctx.scale(scale, scale);
+        ctx.drawImage(img, 0, 0);
+        canvas.toBlob((blob) => {
+          if (!blob) return;
+          const pngUrl = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          const slug = activeDesign.name.toLowerCase().replace(/[^a-z0-9]+/g, "-") || "loopi-card";
+          a.href = pngUrl;
+          a.download = `${slug}-${side}.png`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          window.setTimeout(() => URL.revokeObjectURL(pngUrl), 1000);
+          playAtelierSound("save");
+        }, "image/png");
+      }
+      URL.revokeObjectURL(url);
+    };
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      setError("Could not render PNG export. Try SVG export instead.");
+    };
+    img.src = url;
   }
 
   function exportJson() {
@@ -837,36 +913,100 @@ export default function BrandAtelier() {
                   <button
                     type="button"
                     className="yarn-button yarn-button-secondary"
-                    onClick={() => setPreviewSide(previewSide === "front" ? "back" : "front")}
+                    onClick={handleUndo}
+                    disabled={undoStack.length === 0}
+                    aria-label="Undo last edit"
+                    title="Undo"
+                  >
+                    <Undo2 size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="yarn-button yarn-button-secondary"
+                    onClick={handleRedo}
+                    disabled={redoStack.length === 0}
+                    aria-label="Redo edit"
+                    title="Redo"
+                  >
+                    <Redo2 size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="yarn-button yarn-button-secondary"
+                    onClick={() => setZoom((z) => Math.max(0.75, Math.round((z - 0.15) * 100) / 100))}
+                    aria-label="Zoom out"
+                    title="Zoom out"
+                  >
+                    <ZoomOut size={14} />
+                  </button>
+                  <span className="tabular-nums" style={{ fontSize: "0.78rem", color: "var(--text-soft)", minWidth: 38, textAlign: "center" }}>
+                    {Math.round(zoom * 100)}%
+                  </span>
+                  <button
+                    type="button"
+                    className="yarn-button yarn-button-secondary"
+                    onClick={() => setZoom((z) => Math.min(1.45, Math.round((z + 0.15) * 100) / 100))}
+                    aria-label="Zoom in"
+                    title="Zoom in"
+                  >
+                    <ZoomIn size={14} />
+                  </button>
+                  <button
+                    type="button"
+                    className="yarn-button yarn-button-secondary"
+                    onClick={() => {
+                      playAtelierSound("flip");
+                      setPreviewSide(previewSide === "front" ? "back" : "front");
+                    }}
                   >
                     <RotateCw size={15} /> Flip
                   </button>
                   <button
                     type="button"
                     className="yarn-button yarn-button-secondary"
+                    onClick={() => exportPng(previewSide)}
+                  >
+                    <ImageDown size={15} /> PNG
+                  </button>
+                  <button
+                    type="button"
+                    className="yarn-button yarn-button-secondary"
                     onClick={() => exportSvg(previewSide)}
                   >
-                    <Download size={15} /> Export SVG
+                    <Download size={15} /> SVG
                   </button>
                   <button
                     type="button"
                     className="yarn-button yarn-button-secondary"
                     onClick={exportJson}
                   >
-                    <Download size={15} /> Export JSON
+                    <Download size={15} /> JSON
                   </button>
                   <button
                     type="button"
                     className="yarn-button yarn-button-primary"
                     onClick={() => void saveCurrentDesign()}
                   >
-                    <Save size={15} /> Save design
+                    <Save size={15} /> Save
                   </button>
                 </div>
               </div>
 
-              <div className="atelier-stage">
-                {renderCardFace(activeDesign, previewSide)}
+              <div className="atelier-stage" style={{ perspective: 1200, overflow: "hidden" }}>
+                <div style={{ transform: `scale(${zoom})`, transformOrigin: "center center", transition: "transform 0.2s ease" }}>
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={`${activeDesign.id}-${previewSide}`}
+                      initial={{ rotateY: previewSide === "back" ? -85 : 85, opacity: 0.45 }}
+                      animate={{ rotateY: 0, opacity: 1 }}
+                      exit={{ rotateY: previewSide === "back" ? 85 : -85, opacity: 0.45 }}
+                      transition={ATELIER_SPRING}
+                      style={{ transformStyle: "preserve-3d" }}
+                    >
+                      {renderCardFace(activeDesign, previewSide)}
+                    </motion.div>
+                  </AnimatePresence>
+                </div>
               </div>
 
               <div className="atelier-template-row">
@@ -960,10 +1100,9 @@ export default function BrandAtelier() {
                       updateField("headingFont", e.target.value as BrandDesign["headingFont"])
                     }
                   >
-                    <option value="Pacifico">Pacifico (playful)</option>
-                    <option value="Playfair Display">Playfair Display (editorial)</option>
-                    <option value="Varela Round">Varela Round (friendly)</option>
-                    <option value="DM Sans">DM Sans (clean)</option>
+                    <option value="Cormorant Garamond">Cormorant Garamond (Victorian editorial)</option>
+                    <option value="Pacifico">Pacifico (Loopi signature)</option>
+                    <option value="DM Sans">DM Sans (clean modern)</option>
                   </select>
                 </label>
                 <label className="atelier-field">
@@ -974,9 +1113,8 @@ export default function BrandAtelier() {
                       updateField("bodyFont", e.target.value as BrandDesign["bodyFont"])
                     }
                   >
-                    <option value="Varela Round">Varela Round</option>
-                    <option value="DM Sans">DM Sans</option>
-                    <option value="Playfair Display">Playfair Display</option>
+                    <option value="DM Sans">DM Sans (atelier body)</option>
+                    <option value="Cormorant Garamond">Cormorant Garamond (editorial)</option>
                   </select>
                 </label>
               </div>

@@ -1,16 +1,118 @@
-
-@import url("https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&family=Pacifico&family=Varela+Round&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600&family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Pacifico&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400&family=Varela+Round&display=swap");
 
 :root {
-  font-family: "DM Sans", sans-serif;
-  color: #342b3b;
-  background: #f8f6f8;
+  /* Core Loopi Victorian Atelier Palette */
+  --loopi-parchment: #F3EBDD;
+  --loopi-vellum: #F8F2E7;
+  --loopi-linen: #EBE1CF;
+  --loopi-royal-plum: #76518D;
+  --loopi-dusty-rose: #B98C91;
+  --loopi-wisteria: #B99BCB;
+  --loopi-antique-gold: #B39A6B;
+  --loopi-botanical: #52634F;
+  --loopi-aubergine: #44364D;
+  --loopi-lavender: #E9E0EB;
+  --loopi-blush: #F1E4E3;
+  --loopi-cream: #F8F2E7;
+
+  /* Light Theme Semantic Tokens — Warm Parchment & Printed Book Paper */
+  --plum: #563B68;
+  --plum-dark: #44364D;
+  --purple: #76518D;
+  --purple-soft: #EDE5ED;
+  --purple-pale: #F2EBE2;
+  --pink-soft: #EFE2E1;
+  --cream: #F8F2E7;
+  --canvas: #F3EBDD;
+  --surface: #F8F2E7;
+  --surface-inset: #ECE3D3;
+  --card: #F8F2E7;
+  --white: #F8F2E7;
+  --ink: #3E3145;
+  --muted: #685A6B;
+  --line: #D5C9B6;
+  --line-subtle: #E3D9C9;
+  --accent-gold: #B39A6B;
+  --accent-gold-soft: rgba(179, 154, 107, 0.16);
+  --accent-rose: #B98C91;
+  --accent-botanical: #52634F;
+  --accent-botanical-soft: rgba(82, 99, 79, 0.12);
+  --accent-amber: #A67B46;
+  --accent-danger: #9B515C;
+  --accent-blush: #E4CAC9;
+  --accent-sage: #52634F;
+
+  /* Typography — Editorial Serif + Humanist Sans + Selective Script */
+  --font-serif: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+  --font-tarot: "Cormorant Garamond", "Playfair Display", Georgia, serif;
+  --font-ui: "DM Sans", system-ui, -apple-system, sans-serif;
+  --font-brand: "Pacifico", cursive;
+
+  /* Refined Stationery Geometry */
+  --radius-xs: 4px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-pill: 999px;
+
+  /* Restrained Paper Contact Shadows */
+  --shadow-contact: 0 1px 2px rgba(68, 54, 77, 0.06), 0 4px 12px rgba(68, 54, 77, 0.04);
+  --shadow-plate: 0 2px 4px rgba(68, 54, 77, 0.06), 0 10px 26px rgba(68, 54, 77, 0.07);
+  --shadow-soft: var(--shadow-contact);
+
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background: var(--canvas);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  font-optical-sizing: auto;
   font-weight: 400;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* Dark Theme — Evening Botanical Conservatory (never pure black) */
+  --loopi-parchment: #2A222F;
+  --loopi-vellum: #342A3B;
+  --loopi-linen: #3E3245;
+  --loopi-royal-plum: #A986BF;
+  --loopi-dusty-rose: #C89BA0;
+  --loopi-wisteria: #C1A4D1;
+  --loopi-antique-gold: #C7AE7D;
+  --loopi-botanical: #8DA287;
+  --loopi-aubergine: #2A222F;
+  --loopi-lavender: #44374C;
+  --loopi-blush: #49363E;
+  --loopi-cream: #342A3B;
+
+  --plum: #E8D9E6;
+  --plum-dark: #F2EADB;
+  --purple: #C1A4D1;
+  --purple-soft: #413549;
+  --purple-pale: #382E3F;
+  --pink-soft: #46353D;
+  --cream: #312737;
+  --canvas: #28202D;
+  --surface: #332939;
+  --surface-inset: #2D2433;
+  --card: #332939;
+  --white: #332939;
+  --ink: #EFE7D9;
+  --muted: #BFB2A9;
+  --line: #4C3F53;
+  --line-subtle: #403447;
+  --accent-gold: #C7AE7D;
+  --accent-gold-soft: rgba(199, 174, 125, 0.14);
+  --accent-rose: #C89BA0;
+  --accent-botanical: #8DA287;
+  --accent-botanical-soft: rgba(82, 99, 79, 0.28);
+  --accent-amber: #C9A06A;
+  --accent-danger: #CF8892;
+  --shadow-contact: 0 1px 2px rgba(18, 12, 22, 0.35), 0 4px 14px rgba(18, 12, 22, 0.2);
+  --shadow-plate: 0 4px 10px rgba(16, 10, 20, 0.4), 0 14px 30px rgba(16, 10, 20, 0.28);
+  --shadow-soft: var(--shadow-contact);
 }
 
 * {
@@ -20,24 +122,88 @@
 html {
   min-width: 320px;
   min-height: 100%;
+  background: var(--canvas);
 }
 
 body {
+  position: relative;
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
+  font-family: var(--font-ui);
+  font-size: 14px;
+  line-height: 1.55;
+  background: var(--canvas);
+  color: var(--ink);
 }
 
-button {
-  font: inherit;
+/* Ultra-subtle antique paper grain overlay — static compositor layer */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  opacity: 0.026;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
 }
 
-button:focus-visible {
-  outline: 3px solid #c7a8e4;
-  outline-offset: 3px;
+:root[data-theme="dark"] body::before {
+  opacity: 0.02;
+}
+
+/* Optical compensation for light ink on dark aubergine */
+:root[data-theme="dark"] body {
+  letter-spacing: 0.008em;
+}
+
+h1, h2, h3 {
+  text-wrap: balance;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: var(--font-ui);
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: 2px;
 }
 
 ::selection {
-  background: #e7d8f3;
-  color: #49345e;
+  background: var(--loopi-lavender);
+  color: var(--loopi-aubergine);
+}
+
+:root[data-theme="dark"] ::selection {
+  background: var(--loopi-royal-plum);
+  color: #F8F2E7;
+}
+
+/* Tabular numerals across financial & inventory displays */
+.tabular,
+.stat-value,
+.yarn-stat strong,
+.yarn-row-stock strong,
+.kpi-value,
+.loopi-kpi-card strong,
+table td {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

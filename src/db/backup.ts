@@ -1,7 +1,7 @@
 import { db } from "./database";
 
 const BACKUP_FORMAT = "loopi-studio-backup";
-const BACKUP_FORMAT_VERSION = 5;
+const BACKUP_FORMAT_VERSION = 7;
 
 const legacyTableNames = [
   "customers",
@@ -41,13 +41,25 @@ const v5TableNames = [
   "budgets",
 ] as const;
 
-const tableNames = [
+const v6TableNames = [
+  "scoopCards",
+  "scoopSelectionSnapshots",
+  "customOrders",
+] as const;
+
+const v7TableNames = [
+  "suppliers",
+] as const;
+
+export const BACKUP_TABLE_NAMES = [
   ...legacyTableNames,
   ...v2ToV4TableNames,
   ...v5TableNames,
+  ...v6TableNames,
+  ...v7TableNames,
 ] as const;
 
-type TableName = (typeof tableNames)[number];
+type TableName = (typeof BACKUP_TABLE_NAMES)[number];
 
 type BackupData = Record<TableName, unknown[]>;
 
@@ -63,6 +75,7 @@ export type LoopiBackup = {
 export type RestoreSummary = {
   restoredAt: string;
   recordCount: number;
+  tableCount: number;
   tableCounts: Record<TableName, number>;
 };
 
@@ -74,14 +87,14 @@ function blobToBase64(blob: Blob): Promise<string> {
       const result = reader.result;
 
       if (typeof result !== "string") {
-        reject(new Error("Could not read an image attachment."));
+        reject(new Error("Could not read a stored attachment."));
         return;
       }
 
       const separatorIndex = result.indexOf(",");
 
       if (separatorIndex === -1) {
-        reject(new Error("Could not encode an image attachment."));
+        reject(new Error("Could not encode a stored attachment."));
         return;
       }
 
@@ -89,7 +102,7 @@ function blobToBase64(blob: Blob): Promise<string> {
     };
 
     reader.onerror = () => {
-      reject(new Error("Could not read an image attachment."));
+      reject(new Error("Could not read a stored attachment."));
     };
 
     reader.readAsDataURL(blob);
@@ -125,17 +138,17 @@ async function prepareMediaAssets(): Promise<unknown[]> {
 function restoreMediaAssets(records: unknown[]): unknown[] {
   return records.map((record) => {
     if (!record || typeof record !== "object") {
-      throw new Error("An image attachment in the backup is invalid.");
+      throw new Error("An attachment in the backup is invalid.");
     }
 
     const asset = record as Record<string, unknown>;
 
     if (typeof asset.blobBase64 !== "string") {
-      throw new Error("An image attachment is missing its image data.");
+      throw new Error("An attachment is missing its binary data.");
     }
 
     if (typeof asset.mimeType !== "string") {
-      throw new Error("An image attachment is missing its file type.");
+      throw new Error("An attachment is missing its file type.");
     }
 
     const { blobBase64, ...metadata } = asset;
@@ -147,70 +160,25 @@ function restoreMediaAssets(records: unknown[]): unknown[] {
   });
 }
 
+export async function getEstimatedMediaBackupSize(): Promise<number> {
+  await db.open();
+  const assets = await db.mediaAssets.toArray();
+  return assets.reduce((sum, a) => sum + (a.sizeBytes || a.blob.size || 0), 0);
+}
+
 export async function createBackup(): Promise<LoopiBackup> {
   await db.open();
 
-  const [
-    customers,
-    yarnLots,
-    yarnStockBatches,
-    yarnSkeins,
-    yarnAllocations,
-    yarnMovements,
-    mediaAssets,
-    projects,
-    products,
-    finishedStock,
-    stockMovements,
-    scoopTiers,
-    scoopPacks,
-    scoopOrders,
-    scoopCardFlips,
-    scoopCardAllocations,
-    orders,
-    orderItems,
-    patterns,
-    tasks,
-    transactions,
-    brandDesigns,
-    calendarEvents,
-    notifications,
-    notes,
-    wishlistItems,
-    budgets,
-    activityLogs,
-    settings,
-  ] = await Promise.all([
-    db.customers.toArray(),
-    db.yarnLots.toArray(),
-    db.yarnStockBatches.toArray(),
-    db.yarnSkeins.toArray(),
-    db.yarnAllocations.toArray(),
-    db.yarnMovements.toArray(),
-    prepareMediaAssets(),
-    db.projects.toArray(),
-    db.products.toArray(),
-    db.finishedStock.toArray(),
-    db.stockMovements.toArray(),
-    db.scoopTiers.toArray(),
-    db.scoopPacks.toArray(),
-    db.scoopOrders.toArray(),
-    db.scoopCardFlips.toArray(),
-    db.scoopCardAllocations.toArray(),
-    db.orders.toArray(),
-    db.orderItems.toArray(),
-    db.patterns.toArray(),
-    db.tasks.toArray(),
-    db.transactions.toArray(),
-    db.brandDesigns.toArray(),
-    db.calendarEvents.toArray(),
-    db.notifications.toArray(),
-    db.notes.toArray(),
-    db.wishlistItems.toArray(),
-    db.budgets.toArray(),
-    db.activityLogs.toArray(),
-    db.settings.toArray(),
-  ]);
+  const entries = await Promise.all(
+    BACKUP_TABLE_NAMES.map(async (name) => {
+      if (name === "mediaAssets") {
+        return [name, await prepareMediaAssets()] as const;
+      }
+      return [name, await db.table(name).toArray()] as const;
+    })
+  );
+
+  const data = Object.fromEntries(entries) as BackupData;
 
   return {
     format: BACKUP_FORMAT,
@@ -218,41 +186,11 @@ export async function createBackup(): Promise<LoopiBackup> {
     appName: "Loopi Studio",
     databaseVersion: db.verno,
     exportedAt: new Date().toISOString(),
-    data: {
-      customers,
-      yarnLots,
-      yarnStockBatches,
-      yarnSkeins,
-      yarnAllocations,
-      yarnMovements,
-      mediaAssets,
-      projects,
-      products,
-      finishedStock,
-      stockMovements,
-      scoopTiers,
-      scoopPacks,
-      scoopOrders,
-      scoopCardFlips,
-      scoopCardAllocations,
-      orders,
-      orderItems,
-      patterns,
-      tasks,
-      transactions,
-      brandDesigns,
-      calendarEvents,
-      notifications,
-      notes,
-      wishlistItems,
-      budgets,
-      activityLogs,
-      settings,
-    },
+    data,
   };
 }
 
-export async function downloadBackup(): Promise<void> {
+export async function downloadBackup(): Promise<{ recordCount: number; tableCount: number; sizeBytes: number }> {
   const backup = await createBackup();
   const json = JSON.stringify(backup, null, 2);
 
@@ -273,6 +211,17 @@ export async function downloadBackup(): Promise<void> {
   link.remove();
 
   window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+  const recordCount = BACKUP_TABLE_NAMES.reduce(
+    (sum, name) => sum + (backup.data[name]?.length ?? 0),
+    0
+  );
+
+  return {
+    recordCount,
+    tableCount: BACKUP_TABLE_NAMES.length,
+    sizeBytes: blob.size,
+  };
 }
 
 function validateBackup(value: unknown): LoopiBackup {
@@ -291,6 +240,8 @@ function validateBackup(value: unknown): LoopiBackup {
     backup.formatVersion !== 2 &&
     backup.formatVersion !== 3 &&
     backup.formatVersion !== 4 &&
+    backup.formatVersion !== 5 &&
+    backup.formatVersion !== 6 &&
     backup.formatVersion !== BACKUP_FORMAT_VERSION
   ) {
     throw new Error("This backup format is not supported.");
@@ -353,7 +304,37 @@ function validateBackup(value: unknown): LoopiBackup {
     normalizedData[tableName] = records;
   }
 
-  for (const tableName of tableNames) {
+  for (const tableName of v6TableNames) {
+    const records = sourceData[tableName];
+
+    if (records === undefined && backup.databaseVersion <= 5) {
+      normalizedData[tableName] = [];
+      continue;
+    }
+
+    if (!Array.isArray(records)) {
+      throw new Error(`Invalid or missing data for ${tableName}.`);
+    }
+
+    normalizedData[tableName] = records;
+  }
+
+  for (const tableName of v7TableNames) {
+    const records = sourceData[tableName];
+
+    if (records === undefined && backup.databaseVersion <= 6) {
+      normalizedData[tableName] = [];
+      continue;
+    }
+
+    if (!Array.isArray(records)) {
+      throw new Error(`Invalid or missing data for ${tableName}.`);
+    }
+
+    normalizedData[tableName] = records;
+  }
+
+  for (const tableName of BACKUP_TABLE_NAMES) {
     const keyField = tableName === "settings" ? "key" : "id";
 
     for (const record of normalizedData[tableName]) {
@@ -401,7 +382,7 @@ export async function restoreBackup(file: File): Promise<RestoreSummary> {
   };
 
   const tableCounts = Object.fromEntries(
-    tableNames.map((name) => [name, restoreData[name].length])
+    BACKUP_TABLE_NAMES.map((name) => [name, restoreData[name].length])
   ) as Record<TableName, number>;
 
   const recordCount = Object.values(tableCounts).reduce(
@@ -411,12 +392,12 @@ export async function restoreBackup(file: File): Promise<RestoreSummary> {
 
   await db.transaction(
     "rw",
-    tableNames.map((name) => db.table(name)),
+    BACKUP_TABLE_NAMES.map((name) => db.table(name)),
     async () => {
-      await Promise.all(tableNames.map((name) => db.table(name).clear()));
+      await Promise.all(BACKUP_TABLE_NAMES.map((name) => db.table(name).clear()));
 
       await Promise.all(
-        tableNames.map((name) =>
+        BACKUP_TABLE_NAMES.map((name) =>
           db.table(name).bulkPut(restoreData[name] as never[])
         )
       );
@@ -426,6 +407,7 @@ export async function restoreBackup(file: File): Promise<RestoreSummary> {
   return {
     restoredAt: new Date().toISOString(),
     recordCount,
+    tableCount: BACKUP_TABLE_NAMES.length,
     tableCounts,
   };
 }

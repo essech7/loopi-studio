@@ -82,7 +82,7 @@ export type YarnMovement = BaseRecord & {
 };
 
 export type MediaAsset = BaseRecord & {
-  ownerType: "yarn" | "project" | "product" | "order" | "pattern" | "other";
+  ownerType: "yarn" | "project" | "product" | "order" | "pattern" | "custom-order" | "scoop-card" | "other";
   ownerId: string;
   filename: string;
   mimeType: string;
@@ -114,6 +114,11 @@ export type Product = BaseRecord & {
   colorTheme?: string;
   weightGrams?: number;
   isActive: boolean;
+  // v6 Mystery Scoop metadata (optional for full backward compat)
+  scoopEligible?: boolean;
+  rarity?: "standard" | "purple" | "gold";
+  isGoldUpgradeEligible?: boolean;
+  imageMediaId?: string;
 };
 
 export type FinishedStockItem = BaseRecord & {
@@ -143,6 +148,14 @@ export type ScoopTier = BaseRecord & {
   isArchived?: boolean;
   theme?: string;
   notes?: string;
+  // v6 rich configurable rules
+  eligibleCategories?: string[];
+  eligibleProductIds?: string[];
+  allowedUpgradeTypes?: string[];
+  upgradeLimit?: number;
+  maxGoldUpgrades?: number;
+  extraProductRules?: string;
+  freebieRules?: string;
 };
 
 export type ScoopPack = BaseRecord & {
@@ -157,6 +170,24 @@ export type ScoopPack = BaseRecord & {
   isArchived?: boolean;
 };
 
+export type ScoopOrderStatus =
+  | "pending"
+  | "approved"
+  | "preparing"
+  | "packaged"
+  | "ready-for-delivery"
+  | "delivered"
+  | "cancelled"
+  // Legacy v4/v5 values kept in union for safe typing during reads/migrations
+  | "ordered"
+  | "flipping"
+  | "packed"
+  | "shipped"
+  | "completed";
+
+export type PackagingStatus = "not-started" | "in-progress" | "packaged";
+export type DeliveryStatus = "not-scheduled" | "scheduled" | "ready-for-delivery" | "out-for-delivery" | "delivered";
+
 export type ScoopOrder = BaseRecord & {
   orderNumber: string;
   customerId: string;
@@ -169,24 +200,140 @@ export type ScoopOrder = BaseRecord & {
   colorThemePreference?: string;
   skipList?: string;
   notes?: string;
-  status: "ordered" | "flipping" | "packed" | "shipped" | "completed" | "cancelled";
+  status: ScoopOrderStatus;
   totalMillimes: number;
   paymentStatus?: "unpaid" | "partial" | "paid";
   paidAmountMillimes?: number;
   deadline?: string;
+  // v6 extended workflow & profitability fields
+  packagingStatus?: PackagingStatus;
+  deliveryStatus?: DeliveryStatus;
+  estimatedDeliveryDate?: string;
+  actualDeliveryDate?: string;
+  luckyColor?: string;
+  preferredColors?: string[];
+  preferredStyles?: string[];
+  customerNotes?: string;
+  adminNotes?: string;
+  packagingCostMillimes?: number;
+  additionalCostMillimes?: number;
+  manualProductCostOverrideMillimes?: number;
+  extraProductsNotes?: string;
+  freebiesNotes?: string;
+  goldUpgradesCount?: number;
+  selectionLocked?: boolean;
+  activeSnapshotId?: string;
+};
+
+export type ScoopCardRarity = "standard" | "purple" | "gold" | "wish-color";
+
+export type ScoopCard = BaseRecord & {
+  name: string;
+  romanNumeral?: string;
+  productId?: string;
+  category?: string;
+  rarity: ScoopCardRarity;
+  lolaPoseId?: string; // References LOLA_POSES id
+  artworkMediaId?: string; // Optional uploaded custom artwork in mediaAssets
+  frameTheme?: "dusty-rose" | "botanical-plum" | "antique-sepia" | "royal-gold";
+  adminValueMillimes?: number;
+  copyCount: number; // Intentional repeated card instances in deck
+  isEligible: boolean;
+  isAvailable: boolean;
+  notes?: string;
+  eligibleTierIds?: string[];
 };
 
 export type ScoopCardFlip = BaseRecord & {
   scoopOrderId: string;
   cardIndex: number;
-  cardType: "standard" | "purple" | "gold" | "wish-color";
+  cardType: ScoopCardRarity;
   isUpgraded: boolean;
+  // v6 links to tarot card template & snapshot
+  scoopCardId?: string;
+  cardTitleSnapshot?: string;
+  cardCategorySnapshot?: string;
+  lolaPoseIdSnapshot?: string;
+  artworkMediaIdSnapshot?: string;
+  frameThemeSnapshot?: ScoopCard["frameTheme"];
+  productIdSnapshot?: string;
+  productNameSnapshot?: string;
+  productCostSnapshotMillimes?: number;
+  allocationReason?: string;
+  snapshotId?: string;
+  flippedAt?: string;
 };
 
 export type ScoopCardAllocation = BaseRecord & {
   scoopCardFlipId: string;
   finishedStockId: string;
   allocationType: "primary" | "bonus" | "upgrade";
+};
+
+export type ScoopSnapshotCard = {
+  cardIndex: number;
+  cardType: ScoopCardRarity;
+  isUpgraded: boolean;
+  scoopCardId?: string;
+  cardTitle: string;
+  category: string;
+  lolaPoseId: string;
+  artworkMediaId?: string;
+  frameTheme: NonNullable<ScoopCard["frameTheme"]>;
+  productId?: string;
+  productName: string;
+  finishedStockId?: string;
+  allocationReason: string;
+  bonusLabel?: string;
+  costMillimes?: number;
+};
+
+export type ScoopSelectionSnapshot = BaseRecord & {
+  scoopOrderId: string;
+  version: number;
+  isLocked: boolean;
+  isActive: boolean;
+  tierName: string;
+  requestedCardCount: number;
+  actualCardCount: number;
+  cards: ScoopSnapshotCard[];
+  goldCount: number;
+  purpleCount: number;
+  wishColorCount: number;
+  auditNote?: string;
+  replacedBySnapshotId?: string;
+};
+
+export type CustomOrderReviewStatus = "pending-review" | "approved" | "rejected";
+
+export type CustomOrder = BaseRecord & {
+  requestNumber: string;
+  customerId?: string;
+  customerName: string;
+  contactInfo?: string;
+  source: "instagram-dm" | "whatsapp" | "website" | "in-person" | "other";
+  requestedProduct: string;
+  description: string;
+  budgetMillimes?: number;
+  preferredColors?: string;
+  preferredStyle?: string;
+  notes?: string;
+  requestedDeliveryDate?: string;
+  internalNotes?: string;
+  attachmentAssetIds?: string[];
+  reviewStatus: CustomOrderReviewStatus;
+  rejectionReason?: string;
+  // Populated on approval
+  quotationMillimes?: number;
+  agreedTotalMillimes?: number;
+  estimatedDeliveryDate?: string;
+  estimatedDeliveryTime?: string;
+  productionNotes?: string;
+  paymentStatus?: "unpaid" | "partial" | "paid";
+  paidAmountMillimes?: number;
+  progressStatus?: "queued" | "designing" | "in-production" | "finishing" | "ready";
+  packagingStatus?: PackagingStatus;
+  deliveryStatus?: DeliveryStatus;
 };
 
 export type Order = BaseRecord & {
@@ -199,6 +346,8 @@ export type Order = BaseRecord & {
   paymentStatus?: "unpaid" | "partial" | "paid";
   paidAmountMillimes?: number;
   orderType?: "custom" | "ready-made";
+  packagingStatus?: PackagingStatus;
+  deliveryStatus?: DeliveryStatus;
   notes?: string;
 };
 
@@ -220,6 +369,15 @@ export type Pattern = BaseRecord & {
   htmlContent?: string;
   isFavorite: boolean;
   notes?: string;
+  // v6 file upload & rich metadata
+  tags?: string[];
+  materials?: string;
+  fileAssetId?: string;
+  thumbnailAssetId?: string;
+  originalFilename?: string;
+  fileMimeType?: string;
+  fileSizeBytes?: number;
+  fileUploadedAt?: string;
 };
 
 export type Task = BaseRecord & {
@@ -244,6 +402,7 @@ export type Transaction = BaseRecord & {
   date: string;
   orderId?: string;
   scoopOrderId?: string;
+  customOrderId?: string;
   orderType?: "scoop" | "custom" | "ready-made" | "other";
   paymentMethod?: string;
   notes?: string;
@@ -275,8 +434,8 @@ export type BrandDesign = BaseRecord & {
   accentColor: string;
   backgroundColor: string;
   textColor: string;
-  headingFont: "Pacifico" | "Playfair Display" | "Varela Round" | "DM Sans";
-  bodyFont: "Varela Round" | "DM Sans" | "Playfair Display";
+  headingFont: "Cormorant Garamond" | "Pacifico" | "Playfair Display" | "Varela Round" | "DM Sans";
+  bodyFont: "DM Sans" | "Cormorant Garamond" | "Varela Round" | "Playfair Display";
   showLola: boolean;
   showSocialHandle: boolean;
   socialHandle: string;
@@ -406,10 +565,51 @@ export type ActivityLog = BaseRecord & {
   description: string;
 };
 
+export type SupplierCategory =
+  | "yarn"
+  | "hooks-tools"
+  | "packaging"
+  | "charms-hardware"
+  | "printing"
+  | "other";
+
+export type Supplier = BaseRecord & {
+  name: string;
+  category: SupplierCategory;
+  contactName?: string;
+  phone?: string;
+  email?: string;
+  website?: string;
+  instagram?: string;
+  location?: string;
+  leadTimeDays?: number;
+  notes?: string;
+  materials?: string;
+  isFavorite?: boolean;
+  isArchived?: boolean;
+};
+
 export type AppSetting = {
   key: string;
   value: unknown;
 };
+
+export function normalizeScoopStatus(status: ScoopOrderStatus): Exclude<ScoopOrderStatus, "ordered" | "flipping" | "packed" | "shipped" | "completed"> {
+  switch (status) {
+    case "ordered":
+      return "pending";
+    case "flipping":
+      return "preparing";
+    case "packed":
+      return "packaged";
+    case "shipped":
+      return "ready-for-delivery";
+    case "completed":
+      return "delivered";
+    default:
+      return status;
+  }
+}
 
 class LoopiDatabase extends Dexie {
   customers!: EntityTable<Customer, "id">;
@@ -425,9 +625,12 @@ class LoopiDatabase extends Dexie {
   stockMovements!: EntityTable<StockMovement, "id">;
   scoopTiers!: EntityTable<ScoopTier, "id">;
   scoopPacks!: EntityTable<ScoopPack, "id">;
+  scoopCards!: EntityTable<ScoopCard, "id">;
   scoopOrders!: EntityTable<ScoopOrder, "id">;
   scoopCardFlips!: EntityTable<ScoopCardFlip, "id">;
   scoopCardAllocations!: EntityTable<ScoopCardAllocation, "id">;
+  scoopSelectionSnapshots!: EntityTable<ScoopSelectionSnapshot, "id">;
+  customOrders!: EntityTable<CustomOrder, "id">;
   orders!: EntityTable<Order, "id">;
   orderItems!: EntityTable<OrderItem, "id">;
   patterns!: EntityTable<Pattern, "id">;
@@ -440,6 +643,7 @@ class LoopiDatabase extends Dexie {
   wishlistItems!: EntityTable<WishlistItem, "id">;
   budgets!: EntityTable<Budget, "id">;
   activityLogs!: EntityTable<ActivityLog, "id">;
+  suppliers!: EntityTable<Supplier, "id">;
   settings!: EntityTable<AppSetting, "key">;
 
   constructor() {
@@ -550,6 +754,104 @@ class LoopiDatabase extends Dexie {
       wishlistItems: "id, category, status, priority, sortOrder",
       budgets: "id, category, periodType, periodMonth, startDate, endDate",
       activityLogs: "id, action, entityType, entityId, createdAt",
+      settings: "key",
+    });
+
+    this.version(6)
+      .stores({
+        customers: "id, name, phone, email",
+        yarnLots: "id, brand, yarnName, color, supplierId",
+        yarnStockBatches: "id, yarnLotId, purchaseDate, supplierId",
+        yarnSkeins: "id, yarnLotId, status, sourceBatchId",
+        yarnAllocations: "id, yarnLotId, projectId, status",
+        yarnMovements: "id, yarnLotId, type, createdAt, referenceId",
+        mediaAssets: "id, ownerType, ownerId, createdAt",
+        projects: "id, name, status, startDate, deadline",
+        products: "id, sku, name, category, isActive, rarity, scoopEligible",
+        finishedStock: "id, productId",
+        stockMovements: "id, finishedStockId, type, createdAt",
+        scoopTiers: "id, name, isActive",
+        scoopPacks: "id, name, tierId, isActive",
+        scoopCards: "id, name, productId, category, rarity, isEligible, isAvailable",
+        scoopOrders: "id, orderNumber, customerId, tierId, packId, status, packagingStatus, deliveryStatus, deadline, createdAt",
+        scoopCardFlips: "id, scoopOrderId, snapshotId",
+        scoopCardAllocations: "id, scoopCardFlipId, finishedStockId",
+        scoopSelectionSnapshots: "id, scoopOrderId, version, isActive, isLocked, createdAt",
+        customOrders: "id, requestNumber, customerId, reviewStatus, source, requestedDeliveryDate, paymentStatus, deliveryStatus, createdAt",
+        orders: "id, orderNumber, customerId, status, orderDate, deadline, paymentStatus",
+        orderItems: "id, orderId, productId",
+        patterns: "id, title, category, difficulty, isFavorite, fileAssetId",
+        tasks: "id, title, status, priority, dueDate, category, sortOrder",
+        transactions: "id, type, category, date, orderId, scoopOrderId, customOrderId, orderType",
+        brandDesigns: "id, name, materialType, isFavorite, updatedAt",
+        calendarEvents: "id, date, category, linkedTaskId, linkedOrderId, linkedProjectId",
+        notifications: "id, dedupeKey, type, severity, isRead, isDismissed, isArchived, triggeredAt",
+        notes: "id, title, category, isPinned, isFavorite, updatedAt",
+        wishlistItems: "id, category, status, priority, sortOrder",
+        budgets: "id, category, periodType, periodMonth, startDate, endDate",
+        activityLogs: "id, action, entityType, entityId, createdAt",
+        settings: "key",
+      })
+      .upgrade(async (tx) => {
+        // Safely migrate legacy scoopOrders statuses forward without losing records.
+        await tx
+          .table("scoopOrders")
+          .toCollection()
+          .modify((order: ScoopOrder) => {
+            const nextStatus = normalizeScoopStatus(order.status);
+            order.status = nextStatus;
+            if (!order.packagingStatus) {
+              order.packagingStatus =
+                nextStatus === "packaged" || nextStatus === "ready-for-delivery" || nextStatus === "delivered"
+                  ? "packaged"
+                  : nextStatus === "preparing"
+                  ? "in-progress"
+                  : "not-started";
+            }
+            if (!order.deliveryStatus) {
+              order.deliveryStatus =
+                nextStatus === "delivered"
+                  ? "delivered"
+                  : nextStatus === "ready-for-delivery"
+                  ? "ready-for-delivery"
+                  : "not-scheduled";
+            }
+          });
+      });
+
+    this.version(7).stores({
+      customers: "id, name, phone, email",
+      yarnLots: "id, brand, yarnName, color, supplierId",
+      yarnStockBatches: "id, yarnLotId, purchaseDate, supplierId",
+      yarnSkeins: "id, yarnLotId, status, sourceBatchId",
+      yarnAllocations: "id, yarnLotId, projectId, status",
+      yarnMovements: "id, yarnLotId, type, createdAt, referenceId",
+      mediaAssets: "id, ownerType, ownerId, createdAt",
+      projects: "id, name, status, startDate, deadline",
+      products: "id, sku, name, category, isActive, rarity, scoopEligible",
+      finishedStock: "id, productId",
+      stockMovements: "id, finishedStockId, type, createdAt",
+      scoopTiers: "id, name, isActive",
+      scoopPacks: "id, name, tierId, isActive",
+      scoopCards: "id, name, productId, category, rarity, isEligible, isAvailable",
+      scoopOrders: "id, orderNumber, customerId, tierId, packId, status, packagingStatus, deliveryStatus, deadline, createdAt",
+      scoopCardFlips: "id, scoopOrderId, snapshotId",
+      scoopCardAllocations: "id, scoopCardFlipId, finishedStockId",
+      scoopSelectionSnapshots: "id, scoopOrderId, version, isActive, isLocked, createdAt",
+      customOrders: "id, requestNumber, customerId, reviewStatus, source, requestedDeliveryDate, paymentStatus, deliveryStatus, createdAt",
+      orders: "id, orderNumber, customerId, status, orderDate, deadline, paymentStatus",
+      orderItems: "id, orderId, productId",
+      patterns: "id, title, category, difficulty, isFavorite, fileAssetId",
+      tasks: "id, title, status, priority, dueDate, category, sortOrder",
+      transactions: "id, type, category, date, orderId, scoopOrderId, customOrderId, orderType",
+      brandDesigns: "id, name, materialType, isFavorite, updatedAt",
+      calendarEvents: "id, date, category, linkedTaskId, linkedOrderId, linkedProjectId",
+      notifications: "id, dedupeKey, type, severity, isRead, isDismissed, isArchived, triggeredAt",
+      notes: "id, title, category, isPinned, isFavorite, updatedAt",
+      wishlistItems: "id, category, status, priority, sortOrder",
+      budgets: "id, category, periodType, periodMonth, startDate, endDate",
+      activityLogs: "id, action, entityType, entityId, createdAt",
+      suppliers: "id, name, category, isFavorite, isArchived",
       settings: "key",
     });
   }

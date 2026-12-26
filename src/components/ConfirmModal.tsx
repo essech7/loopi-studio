@@ -1,4 +1,5 @@
 import { X, AlertTriangle } from "lucide-react";
+import { AtelierModal } from "./AtelierMotion";
 
 type ConfirmModalProps = {
   open: boolean;
@@ -21,36 +22,38 @@ export default function ConfirmModal({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
-  if (!open) return null;
-
   return (
-    <div className="yarn-modal-backdrop" onMouseDown={onCancel} role="dialog" aria-modal="true">
-      <div className="yarn-modal confirm-modal" onMouseDown={(e) => e.stopPropagation()}>
-        <div className="yarn-modal-heading">
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
-            <span className={`confirm-badge ${danger ? "danger" : ""}`}>
-              <AlertTriangle size={18} />
-            </span>
-            <h2>{title}</h2>
-          </div>
-          <button type="button" onClick={onCancel} aria-label="Close confirmation">
-            <X size={18} />
-          </button>
+    <AtelierModal
+      open={open}
+      onClose={onCancel}
+      className="confirm-modal"
+      ariaLabel={title}
+      maxWidth={440}
+    >
+      <div className="yarn-modal-heading">
+        <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <span className={`confirm-badge ${danger ? "danger" : ""}`}>
+            <AlertTriangle size={18} />
+          </span>
+          <h2>{title}</h2>
         </div>
-        <p className="confirm-message">{message}</p>
-        <div className="yarn-modal-actions">
-          <button type="button" className="yarn-button yarn-button-secondary" onClick={onCancel}>
-            {cancelLabel}
-          </button>
-          <button
-            type="button"
-            className={`yarn-button ${danger ? "btn-danger" : "yarn-button-primary"}`}
-            onClick={onConfirm}
-          >
-            {confirmLabel}
-          </button>
-        </div>
+        <button type="button" onClick={onCancel} aria-label="Close confirmation">
+          <X size={18} />
+        </button>
       </div>
-    </div>
+      <p className="confirm-message">{message}</p>
+      <div className="yarn-modal-actions">
+        <button type="button" className="yarn-button yarn-button-secondary" onClick={onCancel}>
+          {cancelLabel}
+        </button>
+        <button
+          type="button"
+          className={`yarn-button ${danger ? "btn-danger" : "yarn-button-primary"}`}
+          onClick={onConfirm}
+        >
+          {confirmLabel}
+        </button>
+      </div>
+    </AtelierModal>
   );
 }

@@ -18,6 +18,7 @@ import {
   syncSmartNotifications,
   type NotificationPrefs,
 } from "../utils/notifications";
+import { AtelierDrawer, LolaMoment } from "./AtelierMotion";
 
 type DrawerProps = {
   open: boolean;
@@ -53,8 +54,6 @@ export default function NotificationsCenter({ open, onClose, onUnreadChange }: D
     return () => clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
-
-  if (!open) return null;
 
   const nowIso = new Date().toISOString();
   const activeItems = items.filter(
@@ -113,9 +112,8 @@ export default function NotificationsCenter({ open, onClose, onUnreadChange }: D
   }
 
   return (
-    <div className="drawer-backdrop" onMouseDown={onClose}>
-      <aside className="notif-drawer" onMouseDown={(e) => e.stopPropagation()} aria-label="Notifications center">
-        <div className="notif-drawer-head">
+    <AtelierDrawer open={open} onClose={onClose} side="right" className="notif-drawer" ariaLabel="Notifications center">
+      <div className="notif-drawer-head">
           <div>
             <span className="yarn-eyebrow">SMART REMINDERS</span>
             <h2>Notifications</h2>
@@ -147,7 +145,11 @@ export default function NotificationsCenter({ open, onClose, onUnreadChange }: D
               </div>
             )}
             {activeItems.length === 0 ? (
-              <div className="todo-empty">All caught up! No active alerts right now.</div>
+              <div className="atelier-empty-lola" style={{ padding: "28px 16px" }}>
+                <LolaMoment poseId="pose-10" size={86} mood="breathe" alt="Lola resting peacefully" />
+                <strong>All caught up</strong>
+                <p>No active alerts right now — the atelier is calm.</p>
+              </div>
             ) : (
               activeItems.map((n) => (
                 <article key={n.id} className={`notif-card severity-${n.severity} ${n.isRead ? "is-read" : ""}`}>
@@ -250,7 +252,6 @@ export default function NotificationsCenter({ open, onClose, onUnreadChange }: D
             </div>
           </div>
         )}
-      </aside>
-    </div>
+    </AtelierDrawer>
   );
 }

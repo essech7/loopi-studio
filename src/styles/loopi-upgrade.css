@@ -1,0 +1,2383 @@
+/* =====================================================================
+   LOOPI STUDIO — VICTORIAN CROCHET ATELIER VISUAL IDENTITY
+   Warm parchment, antique gold hairlines, botanical ink, and tactile
+   Victorian tarot cards — restrained, editorial, modern, unmistakable.
+   ===================================================================== */
+
+/* 1. Shell, Navigation & Stationery Chrome */
+.app-shell {
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: var(--font-ui);
+}
+
+.sidebar {
+  background: var(--cream);
+  border-right: 1px solid var(--line);
+  padding: 22px 14px 16px;
+}
+
+.brand-lockup {
+  padding: 0 8px 18px;
+  gap: 11px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 16px;
+}
+
+.brand-mark-img {
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  background: var(--loopi-vellum);
+  border: 1px solid var(--line);
+  flex-shrink: 0;
+}
+
+.brand-name {
+  font-family: var(--font-brand);
+  font-size: 23px;
+  font-weight: 400;
+  color: var(--plum-dark);
+  line-height: 1.05;
+}
+
+.brand-name span {
+  color: var(--accent-gold);
+}
+
+.brand-caption {
+  margin-top: 3px;
+  font-family: var(--font-ui);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: var(--muted);
+}
+
+.nav-heading {
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.3px;
+  color: var(--muted);
+  margin: 0 12px 6px;
+}
+
+.nav-item {
+  min-height: 40px;
+  border-radius: var(--radius-sm);
+  color: var(--muted);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 400;
+  border: 1px solid transparent;
+  transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.nav-item:hover {
+  color: var(--plum-dark);
+  background: var(--purple-pale);
+  transform: none;
+}
+
+.nav-item.active {
+  color: var(--plum-dark);
+  background: var(--purple-soft);
+  border-color: var(--line);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.active-indicator {
+  width: 2px;
+  height: 18px;
+  top: 50%;
+  right: 0;
+  transform: translateY(-50%);
+  border-radius: 1px;
+  background: var(--accent-gold);
+}
+
+.sidebar-bottom {
+  border-top: 1px solid var(--line);
+}
+
+.sidebar-note {
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-style: italic;
+  color: var(--muted);
+}
+
+.sidebar-version {
+  font-family: var(--font-ui);
+  font-size: 9.5px;
+  letter-spacing: 0.8px;
+  color: var(--muted);
+  opacity: 0.8;
+}
+
+.topbar {
+  background: var(--cream);
+  border-bottom: 1px solid var(--line);
+  backdrop-filter: none;
+  height: 62px;
+  padding: 0 32px;
+}
+
+.breadcrumb {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.breadcrumb strong {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--plum-dark);
+  letter-spacing: 0.1px;
+}
+
+.local-indicator {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.6px;
+  text-transform: none;
+}
+
+.topbar-divider {
+  background: var(--line);
+}
+
+.profile-avatar-img {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-md);
+  object-fit: cover;
+  border: 1px solid var(--line);
+  background: var(--loopi-vellum);
+}
+
+.theme-toggle {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--plum-dark);
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.theme-toggle:hover {
+  transform: none;
+  background: var(--purple-soft);
+  border-color: var(--accent-gold);
+}
+
+.page-scroll {
+  width: min(100%, 1400px);
+  padding: 30px 32px 26px;
+}
+
+/* 2. Calm Paper Surfaces, Single Elevation & Hairline Rules */
+.panel,
+.stat-card,
+.quick-action,
+.yarn-stat,
+.yarn-search,
+.yarn-modal,
+.backup-action-card,
+.theme-option,
+.loopi-kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow-contact);
+  border-radius: var(--radius-md);
+}
+
+.stat-card {
+  transition: border-color 160ms ease, background 160ms ease;
+}
+
+.stat-card:hover {
+  border-color: var(--accent-gold);
+  background: var(--purple-pale);
+  transform: none;
+  box-shadow: var(--shadow-contact);
+}
+
+.stat-top {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 500;
+  letter-spacing: 0.25px;
+}
+
+.stat-top svg {
+  color: var(--accent-gold);
+}
+
+.stat-value {
+  font-family: var(--font-serif);
+  font-size: 31px;
+  font-weight: 600;
+  color: var(--plum-dark);
+  font-variant-numeric: tabular-nums;
+}
+
+.stat-foot {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.eyebrow,
+.yarn-eyebrow {
+  color: var(--accent-gold);
+  font-family: var(--font-ui);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+}
+
+.section-heading {
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-subtle);
+  margin-bottom: 16px;
+}
+
+.section-heading h2,
+.yarn-heading h1,
+.yarn-section-heading h2,
+.yarn-modal-heading h2,
+.module-empty h1,
+.yarn-empty h3 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  color: var(--plum-dark);
+  letter-spacing: -0.01em;
+}
+
+.yarn-heading h1 {
+  font-size: clamp(28px, 2.8vw, 36px);
+  line-height: 1.1;
+}
+
+.section-heading h2,
+.yarn-section-heading h2 {
+  font-size: 24px;
+  line-height: 1.15;
+}
+
+.module-empty h1 {
+  font-size: clamp(32px, 3vw, 42px);
+}
+
+.brand-accent-script {
+  font-family: var(--font-brand);
+  color: var(--purple);
+}
+
+.module-icon {
+  background: var(--purple-soft);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--plum-dark);
+}
+
+.coming-note {
+  background: var(--purple-pale);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+}
+
+/* 3. Victorian Editorial Welcome Folio */
+.welcome-section.atelier-folio-hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.25fr 0.75fr;
+  align-items: center;
+  gap: 28px;
+  min-height: 248px;
+  padding: 34px 40px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-plate);
+  overflow: hidden;
+}
+
+.corner-filigree {
+  position: absolute;
+  color: var(--accent-gold);
+  opacity: 0.75;
+  pointer-events: none;
+}
+
+.corner-tl { top: 10px; left: 10px; }
+.corner-tr { top: 10px; right: 10px; }
+.corner-bl { bottom: 10px; left: 10px; }
+.corner-br { bottom: 10px; right: 10px; }
+
+.welcome-copy h1 {
+  margin: 12px 0 10px;
+  font-family: var(--font-serif);
+  font-size: clamp(32px, 3.4vw, 46px);
+  font-weight: 500;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  color: var(--plum-dark);
+}
+
+.welcome-copy h1 em {
+  font-style: italic;
+  color: var(--loopi-royal-plum);
+  font-weight: 500;
+}
+
+.welcome-copy p {
+  max-width: 470px;
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 13.5px;
+  line-height: 1.65;
+  color: var(--muted);
+}
+
+.hero-actions-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.welcome-art-atelier {
+  position: relative;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.atelier-arch-plate {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 186px;
+  height: 192px;
+  padding: 12px;
+  border-radius: 999px 999px 8px 8px;
+  border: 1px solid var(--accent-gold);
+  background: var(--purple-pale);
+  box-shadow: inset 0 0 0 4px var(--surface), inset 0 0 0 5px var(--line);
+}
+
+.welcome-lola-img {
+  width: 152px;
+  height: 152px;
+  object-fit: contain;
+  filter: drop-shadow(0 6px 10px rgba(68, 54, 77, 0.14));
+}
+
+.atelier-sprig {
+  position: absolute;
+  color: var(--accent-botanical);
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.atelier-sprig-left {
+  left: calc(50% - 134px);
+  bottom: 24px;
+  transform: rotate(-18deg);
+}
+
+.atelier-sprig-right {
+  right: calc(50% - 134px);
+  bottom: 24px;
+  transform: scaleX(-1) rotate(-18deg);
+}
+
+.atelier-plate-caption {
+  font-family: var(--font-serif);
+  font-size: 12.5px;
+  font-style: italic;
+  color: var(--muted);
+  letter-spacing: 0.2px;
+}
+
+/* Ornamental hairline rule (used sparingly) */
+.botanical-rule {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin: 6px 0 2px;
+  color: var(--accent-gold);
+  opacity: 0.72;
+}
+
+.botanical-rule-line {
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+/* Bottom Colophon */
+.bottom-banner.atelier-colophon {
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  padding: 16px 4px 6px;
+  min-height: auto;
+  box-shadow: none;
+}
+
+.colophon-emblem {
+  width: 42px;
+  height: 42px;
+  border-radius: var(--radius-sm);
+  object-fit: cover;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  flex-shrink: 0;
+}
+
+.banner-copy strong {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--plum-dark);
+}
+
+.banner-copy span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.banner-link {
+  color: var(--loopi-royal-plum);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.banner-link:hover {
+  color: var(--plum-dark);
+}
+
+/* Quick Actions as refined ledger cells */
+.quick-action {
+  background: var(--purple-pale);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 500;
+  min-height: 52px;
+  box-shadow: none;
+}
+
+.quick-action:hover {
+  background: var(--purple-soft);
+  border-color: var(--accent-gold);
+  color: var(--plum-dark);
+  transform: none;
+}
+
+.quick-icon {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xs);
+  color: var(--loopi-royal-plum);
+}
+
+/* 4. Buttons, Tabs & Clean Filter Controls */
+.yarn-button {
+  min-height: 40px;
+  padding: 0 16px;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid var(--line);
+  transition: background 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 120ms ease;
+}
+
+.yarn-button:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+.yarn-button-primary {
+  background: var(--loopi-royal-plum);
+  border-color: var(--loopi-royal-plum);
+  color: #F8F2E7;
+  box-shadow: none;
+}
+
+.yarn-button-primary:hover:not(:disabled) {
+  background: #614175;
+  border-color: #614175;
+  transform: none;
+}
+
+:root[data-theme="dark"] .yarn-button-primary {
+  color: #261C2B;
+  background: #C9B0DC;
+  border-color: #C9B0DC;
+}
+
+:root[data-theme="dark"] .yarn-button-primary:hover:not(:disabled) {
+  background: #D7C2E7;
+  border-color: #D7C2E7;
+}
+
+.yarn-button-secondary {
+  background: var(--surface);
+  color: var(--plum-dark);
+  border-color: var(--line);
+}
+
+.yarn-button-secondary:hover:not(:disabled) {
+  background: var(--purple-pale);
+  border-color: var(--accent-gold);
+}
+
+.yarn-tabs {
+  gap: 2px;
+  padding-bottom: 0;
+  border-bottom: 1px solid var(--line);
+}
+
+.yarn-tabs button {
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
+  padding: 10px 14px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.yarn-tabs button.active {
+  background: transparent;
+  color: var(--plum-dark);
+  border-bottom-color: var(--accent-gold);
+  font-weight: 600;
+}
+
+/* Dark theme harmonization (no pure black, consistent warm botanical ink) */
+:root[data-theme="dark"] .sidebar,
+:root[data-theme="dark"] .topbar {
+  background: var(--cream);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .main-area,
+:root[data-theme="dark"] .page-scroll,
+:root[data-theme="dark"] .app-shell,
+:root[data-theme="dark"] body {
+  background: var(--canvas);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .panel,
+:root[data-theme="dark"] .stat-card,
+:root[data-theme="dark"] .yarn-stat,
+:root[data-theme="dark"] .yarn-modal,
+:root[data-theme="dark"] .backup-action-card,
+:root[data-theme="dark"] .theme-option,
+:root[data-theme="dark"] .loopi-kpi-card {
+  background: var(--surface);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .quick-action {
+  background: var(--surface-inset);
+  border-color: var(--line);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .quick-action:hover {
+  background: var(--purple-soft);
+  border-color: var(--accent-gold);
+}
+
+:root[data-theme="dark"] .quick-icon,
+:root[data-theme="dark"] .module-icon {
+  background: var(--purple-soft);
+  border-color: var(--line);
+  color: var(--accent-gold);
+}
+
+:root[data-theme="dark"] .welcome-section.atelier-folio-hero {
+  background: var(--surface);
+  border-color: var(--line);
+}
+
+:root[data-theme="dark"] .welcome-copy h1 em {
+  color: var(--accent-rose);
+}
+
+:root[data-theme="dark"] .atelier-arch-plate {
+  background: #3D3145;
+  border-color: var(--accent-gold);
+  box-shadow: inset 0 0 0 4px var(--surface), inset 0 0 0 5px var(--line);
+}
+
+:root[data-theme="dark"] .nav-item {
+  color: var(--muted);
+}
+
+:root[data-theme="dark"] .nav-item:hover {
+  background: var(--purple-pale);
+  color: var(--ink);
+}
+
+:root[data-theme="dark"] .nav-item.active {
+  background: var(--purple-soft);
+  border-color: var(--line);
+  color: var(--plum-dark);
+}
+
+:root[data-theme="dark"] .theme-toggle {
+  background: var(--surface-inset);
+  border-color: var(--line);
+  color: var(--accent-gold);
+}
+
+:root[data-theme="dark"] .bottom-banner.atelier-colophon {
+  background: transparent;
+  border-color: var(--line);
+}
+
+/* Status, Offline & PWA */
+.offline-banner {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 14px;
+  background: var(--pink-soft);
+  border-bottom: 1px solid var(--accent-rose);
+  color: var(--plum-dark);
+  font-size: 12px;
+}
+
+.pwa-install-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--plum-dark);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pwa-install-btn:hover {
+  border-color: var(--accent-gold);
+  background: var(--purple-pale);
+}
+
+.pwa-installed-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--accent-botanical-soft);
+  color: var(--accent-botanical);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.backup-warning-note {
+  background: var(--accent-gold-soft);
+  border: 1px solid rgba(179, 154, 107, 0.42);
+  color: var(--ink);
+}
+
+/* KPI Grids — editorial serif figures with tabular alignment */
+.loopi-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+
+.loopi-kpi-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 15px 17px;
+}
+
+.loopi-kpi-card.highlight {
+  background: var(--purple-soft);
+  border-color: var(--accent-gold);
+}
+
+.loopi-kpi-card span {
+  font-size: 11px;
+  color: var(--muted);
+  letter-spacing: 0.25px;
+}
+
+.loopi-kpi-card strong {
+  font-family: var(--font-serif);
+  font-size: 27px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--plum-dark);
+}
+
+.loopi-kpi-card small {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+/* Filter Controls (interactive buttons — quiet segmented look) */
+.filter-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.filter-chip:hover {
+  border-color: var(--accent-gold);
+  color: var(--plum-dark);
+}
+
+.filter-chip.active {
+  background: var(--purple-soft);
+  border-color: var(--loopi-royal-plum);
+  color: var(--plum-dark);
+  font-weight: 600;
+}
+
+/* Restrained typographic metadata labels (zero candy pill clutter) */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  font-size: 11px;
+  font-weight: 500;
+  border: 1px solid var(--line-subtle);
+  background: var(--purple-pale);
+  color: var(--plum-dark);
+  white-space: nowrap;
+}
+
+.status-badge.good {
+  background: var(--accent-botanical-soft);
+  border-color: rgba(82, 99, 79, 0.3);
+  color: var(--accent-botanical);
+}
+
+.status-badge.warn {
+  background: var(--accent-gold-soft);
+  border-color: rgba(179, 154, 107, 0.38);
+  color: var(--accent-amber);
+}
+
+.status-badge.danger {
+  background: rgba(155, 81, 92, 0.12);
+  border-color: rgba(155, 81, 92, 0.3);
+  color: var(--accent-danger);
+}
+
+.status-badge.gold {
+  background: rgba(195, 165, 105, 0.22);
+  border-color: var(--accent-gold);
+  color: #5E451E;
+}
+
+:root[data-theme="dark"] .status-badge.gold {
+  color: #EFE0BE;
+}
+
+/* Pattern / Custom Order Upload Surfaces */
+.media-thumb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(92px, 1fr));
+  gap: 10px;
+}
+
+.media-thumb-card {
+  position: relative;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--purple-pale);
+  aspect-ratio: 1;
+}
+
+.media-thumb-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.media-thumb-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 0;
+  background: rgba(42, 34, 47, 0.85);
+  color: #F3EBDD;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.upload-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px;
+  border: 1.5px dashed var(--accent-gold);
+  border-radius: var(--radius-md);
+  background: var(--purple-pale);
+  color: var(--plum-dark);
+  text-align: center;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease;
+}
+
+.upload-dropzone:hover,
+.upload-dropzone.dragging {
+  background: var(--purple-soft);
+  border-color: var(--loopi-royal-plum);
+}
+
+/* Loading state */
+.module-loading-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 280px;
+  gap: 12px;
+  color: var(--muted);
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-style: italic;
+}
+
+.loading-emblem {
+  width: 56px;
+  height: 56px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+  object-fit: cover;
+}
+
+/* Settings Refinement */
+.theme-panel,
+.backup-panel {
+  border-radius: var(--radius-md);
+  border: 1px solid var(--line);
+}
+
+.theme-option {
+  border-radius: var(--radius-sm);
+}
+
+.theme-option.selected {
+  border-color: var(--accent-gold);
+  background: var(--purple-soft);
+}
+
+/* =====================================================================
+   VICTORIAN TAROT-INSPIRED MYSTERY SCOOP CARDS
+   Collector-grade antique botanical plates & damask backs
+   ===================================================================== */
+
+.tarot-card-shell {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 2 / 3.2;
+  max-width: 224px;
+  border-radius: 10px;
+  padding: 7px;
+  /* Physical layered card thickness + grounded contact shadow */
+  box-shadow:
+    0 1px 0 rgba(120, 92, 54, 0.55),
+    0 2px 0 rgba(88, 66, 38, 0.45),
+    0 12px 24px rgba(34, 21, 30, 0.3),
+    inset 0 1px 0 rgba(255, 244, 220, 0.45);
+  user-select: none;
+  font-family: var(--font-tarot);
+  transition: transform 200ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 200ms ease;
+}
+
+.tarot-theme-dusty-rose {
+  background: linear-gradient(155deg, #E7D6C5 0%, #D2B1AE 50%, #B4898B 100%);
+  border: 1px solid #8C6D49;
+}
+
+.tarot-theme-botanical-plum {
+  background: linear-gradient(155deg, #E0D2BF 0%, #C2ACB5 50%, #8E7484 100%);
+  border: 1px solid #8E714C;
+}
+
+.tarot-theme-antique-sepia {
+  background: linear-gradient(155deg, #ECE0CA 0%, #D4BF9E 50%, #A98E68 100%);
+  border: 1px solid #826440;
+}
+
+.tarot-theme-royal-gold {
+  background: linear-gradient(155deg, #F3E2B5 0%, #D4B26C 48%, #A67E38 100%);
+  border: 1.5px solid #755622;
+  box-shadow:
+    0 1px 0 #7E5E27,
+    0 3px 0 rgba(90, 66, 26, 0.5),
+    0 14px 28px rgba(68, 48, 20, 0.38);
+}
+
+.tarot-inner-frame {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  border: 1px solid #8C6A40;
+  background: radial-gradient(circle at 50% 38%, #3B2834 0%, #261922 76%, #1C1219 100%);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 11px 9px 10px;
+}
+
+.tarot-theme-antique-sepia .tarot-inner-frame {
+  background: radial-gradient(circle at 50% 40%, #443329 0%, #291E18 76%, #1D1510 100%);
+}
+
+.tarot-theme-royal-gold .tarot-inner-frame {
+  background: radial-gradient(circle at 50% 36%, #4A3422 0%, #2B1D13 72%, #1D130C 100%);
+  border-color: #CFB06D;
+}
+
+.tarot-corner-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.tarot-arch-halo {
+  position: absolute;
+  top: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 74%;
+  height: 60%;
+  border-radius: 999px 999px 10px 10px;
+  background: radial-gradient(circle at 50% 42%, rgba(240, 214, 202, 0.24) 0%, rgba(185, 140, 145, 0.08) 58%, transparent 78%);
+  pointer-events: none;
+}
+
+.tarot-numeral {
+  position: relative;
+  z-index: 4;
+  font-family: var(--font-tarot);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 2.5px;
+  color: #EAD7AF;
+}
+
+.tarot-artwork-stage {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 0;
+  padding: 2px 6px;
+}
+
+.tarot-artwork-stage img {
+  max-width: 92%;
+  max-height: 100%;
+  object-fit: contain;
+  filter: drop-shadow(0 5px 9px rgba(0, 0, 0, 0.44));
+}
+
+.tarot-artwork-custom {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50% 50% 6px 6px;
+}
+
+.tarot-rarity-ribbon {
+  position: absolute;
+  top: 26px;
+  right: 11px;
+  z-index: 5;
+  padding: 1.5px 6px;
+  border-radius: 3px;
+  font-family: var(--font-tarot);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  border: 1px solid rgba(234, 215, 175, 0.6);
+}
+
+.tarot-rarity-ribbon.gold {
+  background: #D4B26C;
+  color: #35230A;
+}
+
+.tarot-rarity-ribbon.purple {
+  background: #76518D;
+  color: #F6EEFA;
+}
+
+.tarot-rarity-ribbon.wish-color {
+  background: #B98C91;
+  color: #FDF5F5;
+}
+
+.tarot-title-banner {
+  position: relative;
+  z-index: 4;
+  width: 100%;
+  padding: 5px 7px 4px;
+  text-align: center;
+  background: linear-gradient(180deg, #EFE2CD 0%, #DFCAAE 100%);
+  border: 1px solid #8D6E47;
+  border-radius: 3px;
+  color: #2E1F1A;
+}
+
+.tarot-title-banner strong {
+  display: block;
+  font-family: var(--font-tarot);
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: 0.35px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tarot-title-banner span {
+  display: block;
+  font-family: var(--font-tarot);
+  font-size: 10px;
+  font-style: italic;
+  color: #5F433A;
+  margin-top: 1px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Antique Damask Tarot Card Back */
+.tarot-card-back {
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  padding: 7px;
+  background: linear-gradient(150deg, #E2CEA8 0%, #B39360 50%, #87663D 100%);
+  border: 1px solid #684B27;
+  box-shadow:
+    0 1px 0 rgba(104, 75, 39, 0.7),
+    0 2px 0 rgba(62, 42, 22, 0.55),
+    0 12px 24px rgba(24, 15, 24, 0.36);
+}
+
+.tarot-back-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: 6px;
+  border: 1px solid #DFC592;
+  background:
+    repeating-linear-gradient(45deg, rgba(223, 197, 146, 0.065) 0 1px, transparent 1px 11px),
+    repeating-linear-gradient(-45deg, rgba(223, 197, 146, 0.065) 0 1px, transparent 1px 11px),
+    radial-gradient(circle at 50% 50%, #442E42 0%, #2C1C2B 74%, #1F141F 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  overflow: hidden;
+}
+
+.tarot-back-filigree {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+.tarot-back-medallion {
+  position: relative;
+  z-index: 2;
+  width: 60%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 1px solid #DFC592;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle, rgba(223, 197, 146, 0.16) 0%, transparent 72%);
+  box-shadow: inset 0 0 0 3px rgba(44, 28, 43, 0.6), inset 0 0 0 4px rgba(223, 197, 146, 0.38);
+}
+
+.tarot-back-medallion img {
+  width: 74%;
+  height: 74%;
+  object-fit: contain;
+  border-radius: 50%;
+  opacity: 0.94;
+}
+
+.tarot-back-label {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-brand);
+  font-size: 16px;
+  color: #EAD7AF;
+  letter-spacing: 0.4px;
+}
+
+.tarot-back-sublabel {
+  position: relative;
+  z-index: 2;
+  font-family: var(--font-tarot);
+  font-size: 9px;
+  font-style: italic;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: rgba(234, 215, 175, 0.72);
+  margin-top: -5px;
+}
+
+/* 3D Flip Deck Perspective */
+.tarot-flip-perspective {
+  perspective: 1300px;
+}
+
+.tarot-flip-card {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform 0.68s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.tarot-flip-card.is-flipped {
+  transform: rotateY(180deg);
+}
+
+.tarot-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.tarot-face-front {
+  transform: rotateY(180deg);
+}
+
+/* =====================================================================
+   TACTILE CARD-STACK SHUFFLE & REVEAL THEATRE
+   ===================================================================== */
+
+.recording-theatre {
+  position: relative;
+  min-height: 540px;
+  border-radius: var(--radius-lg);
+  padding: 22px 20px 26px;
+  background: radial-gradient(circle at 50% 28%, #3B2838 0%, #271B26 68%, #1F151F 100%);
+  border: 1px solid #9D8156;
+  color: #F2EADB;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  box-shadow: inset 0 0 64px rgba(14, 9, 15, 0.48);
+}
+
+.recording-theatre.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  min-height: 100vh;
+  border-radius: 0;
+  border: 0;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.theatre-reveal-gleam {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 440px;
+  height: 440px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.theatre-topbar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  z-index: 20;
+}
+
+.theatre-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: #EAD7AF;
+}
+
+.theatre-logo {
+  width: 34px;
+  height: 34px;
+  border-radius: 6px;
+  background: #F3EBDD;
+  object-fit: contain;
+  border: 1px solid rgba(234, 215, 175, 0.4);
+}
+
+.theatre-brand strong {
+  font-family: var(--font-brand);
+  font-size: 20px;
+  font-weight: 400;
+  color: #F0DFBA;
+  line-height: 1.05;
+}
+
+.theatre-meta {
+  font-size: 11px;
+  color: #D1BEA4;
+  font-family: var(--font-ui);
+}
+
+.theatre-controls-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.theatre-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 38px;
+  padding: 0 13px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(234, 215, 175, 0.42);
+  background: rgba(54, 37, 50, 0.85);
+  color: #F2EADB;
+  font-family: var(--font-ui);
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 140ms ease, border-color 140ms ease;
+}
+
+.theatre-btn:hover {
+  background: rgba(78, 54, 72, 0.94);
+  border-color: #EAD7AF;
+}
+
+.theatre-btn.primary {
+  background: #CFB06D;
+  color: #2A1C12;
+  border-color: #EAD7AF;
+  font-weight: 600;
+}
+
+.theatre-btn.primary:hover {
+  background: #DEC181;
+}
+
+.deck-stage {
+  position: relative;
+  width: 100%;
+  flex: 1;
+  min-height: 380px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 8px;
+}
+
+.deck-arena {
+  position: relative;
+  width: 100%;
+  max-width: 820px;
+  height: 320px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.deck-fan-card {
+  position: absolute;
+  width: 154px;
+}
+
+/* Tactile Drag & Flick Stack */
+.drawn-stack-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  width: 100%;
+}
+
+.drawn-stack-stage {
+  position: relative;
+  width: 230px;
+  height: 368px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.stack-card-slot {
+  position: absolute;
+  width: 230px;
+  height: 368px;
+  user-select: none;
+  will-change: transform;
+}
+
+.stack-card-slot.is-top-card {
+  cursor: grab;
+}
+
+.stack-card-slot.is-top-card:active {
+  cursor: grabbing;
+}
+
+.stack-card-inner {
+  width: 100%;
+  height: 100%;
+}
+
+.drawn-stack-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  color: #D7C6AA;
+  font-family: var(--font-ui);
+  text-align: center;
+}
+
+.theatre-footer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  z-index: 20;
+}
+
+.theatre-tally {
+  font-size: 13px;
+  color: #EAD7AF;
+  font-family: var(--font-serif);
+  letter-spacing: 0.4px;
+}
+
+.theatre-status-text {
+  font-size: 14px;
+  font-style: italic;
+  color: #EAD7AF;
+  font-family: var(--font-serif);
+}
+
+.reveal-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(152px, 1fr));
+  gap: 16px;
+  width: 100%;
+  max-width: 1120px;
+  padding: 10px 6px;
+  justify-items: center;
+}
+
+/* Card Library */
+.card-library-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(215px, 1fr));
+  gap: 16px;
+}
+
+.card-library-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 14px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-contact);
+}
+
+.card-library-meta {
+  width: 100%;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.card-library-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+}
+
+.card-library-actions button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 9px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--line);
+  background: var(--purple-pale);
+  color: var(--plum-dark);
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.card-library-actions button:hover {
+  border-color: var(--accent-gold);
+}
+
+/* Lola Pose Picker */
+.pose-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(74px, 1fr));
+  gap: 8px;
+}
+
+.pose-picker-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 6px 4px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--purple-pale);
+  cursor: pointer;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.pose-picker-item.selected {
+  border-color: var(--loopi-royal-plum);
+  background: var(--purple-soft);
+  color: var(--plum-dark);
+  font-weight: 600;
+}
+
+.pose-picker-item img {
+  width: 48px;
+  height: 48px;
+  object-fit: contain;
+}
+
+/* Responsive Tablet & Mobile */
+@media (max-width: 1024px) {
+  .topbar { padding: 0 18px; }
+  .page-scroll { padding: 22px 18px 24px; }
+  .welcome-section.atelier-folio-hero {
+    padding: 28px 26px;
+    gap: 20px;
+  }
+  .deck-fan-card { width: 132px; }
+  .reveal-summary-grid {
+    grid-template-columns: repeat(auto-fill, minmax(134px, 1fr));
+    gap: 12px;
+  }
+}
+
+@media (max-width: 760px) {
+  .welcome-section.atelier-folio-hero {
+    grid-template-columns: 1fr;
+    text-align: center;
+    padding: 26px 18px;
+    gap: 18px;
+  }
+  .welcome-copy p { margin: 0 auto; }
+  .hero-actions-row { justify-content: center; }
+  .atelier-sprig { display: none; }
+  .atelier-arch-plate {
+    width: 158px;
+    height: 164px;
+  }
+  .welcome-lola-img {
+    width: 128px;
+    height: 128px;
+  }
+  .deck-fan-card { width: 108px; }
+  .drawn-stack-stage,
+  .stack-card-slot {
+    width: 200px;
+    height: 320px;
+  }
+  .yarn-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .yarn-row {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .yarn-row-stock {
+    align-items: flex-start;
+    text-align: left;
+    width: 100%;
+    flex-direction: row;
+    gap: 10px;
+  }
+  .yarn-row-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .yarn-row-actions button {
+    min-height: 40px;
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+  .card-library-grid {
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 12px;
+  }
+  .reveal-summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .yarn-button,
+  .nav-item,
+  .filter-chip,
+  .theatre-btn {
+    min-height: 44px;
+  }
+}
+
+/* =====================================================================
+   DIGITAL ATELIER TRANSFORMATION — SHELL, SEARCH, DRAWER, MODALS, CHARTS
+   ===================================================================== */
+
+/* Eliminate expensive backdrop-filter blur on legacy modals for smooth Android GPU perf */
+.yarn-modal-backdrop,
+.atelier-modal-backdrop {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  background: rgba(24, 18, 28, 0.56);
+}
+
+/* Unify legacy Playfair Display headings to Cormorant Garamond editorial system */
+h1, h2, h3,
+.brand-name,
+.yarn-heading h1,
+.module-empty h1,
+.section-heading h2 {
+  font-family: var(--font-serif);
+}
+
+/* Motion intensity preference hook */
+html[data-motion="off"] *,
+html[data-motion="off"] *::before,
+html[data-motion="off"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+
+/* Collapsible Desktop Sidebar — shared --sidebar-width keeps sidebar & main content locked together */
+.app-shell {
+  --sidebar-width: 252px;
+  overflow-x: clip;
+}
+
+.app-shell.shell-sidebar-collapsed {
+  --sidebar-width: 76px;
+}
+
+.sidebar {
+  width: var(--sidebar-width);
+  transition:
+    width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    padding 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: width;
+}
+
+.main-area {
+  margin-left: var(--sidebar-width);
+  width: calc(100% - var(--sidebar-width));
+  min-width: 0;
+  transition:
+    margin-left 260ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.page-scroll {
+  width: 100%;
+  max-width: 1680px;
+}
+
+.sidebar-collapse-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-left: auto;
+  flex-shrink: 0;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+  transition: color 0.16s ease, border-color 0.16s ease, background 0.16s ease;
+}
+
+.sidebar-collapse-btn:hover {
+  color: var(--ink);
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.sidebar.sidebar-collapsed {
+  padding-inline: 10px;
+}
+
+.sidebar.sidebar-collapsed .brand-lockup {
+  justify-content: center;
+  gap: 8px;
+  flex-direction: column;
+  padding-inline: 0;
+}
+
+.sidebar.sidebar-collapsed .sidebar-collapse-btn {
+  margin-left: 0;
+}
+
+.sidebar.sidebar-collapsed .nav-item {
+  justify-content: center;
+  padding-inline: 0;
+}
+
+.sidebar.sidebar-collapsed .sidebar-scroll {
+  overflow-x: hidden;
+}
+
+.sidebar.sidebar-collapsed .sidebar-collapsible-text {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .app-shell,
+  .app-shell.shell-sidebar-collapsed {
+    --sidebar-width: 0px;
+  }
+
+  .sidebar,
+  .sidebar.sidebar-collapsed {
+    width: 270px;
+    padding: 22px 14px 16px;
+  }
+
+  .sidebar.sidebar-collapsed .sidebar-collapsible-text {
+    display: block;
+  }
+
+  .sidebar.sidebar-collapsed .sidebar-note.sidebar-collapsible-text {
+    display: flex;
+  }
+
+  .sidebar.sidebar-collapsed .brand-lockup {
+    flex-direction: row;
+    justify-content: flex-start;
+    padding: 0 8px 18px;
+  }
+
+  .sidebar.sidebar-collapsed .nav-item {
+    justify-content: flex-start;
+    padding-inline: 14px;
+  }
+
+  .main-area,
+  .app-shell.shell-sidebar-collapsed .main-area {
+    margin-left: 0;
+    width: 100%;
+  }
+
+  .sidebar-collapse-btn {
+    display: none;
+  }
+}
+
+/* Topbar Global Search Trigger */
+.topbar-search-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-soft);
+  font-family: var(--font-sans);
+  font-size: 0.82rem;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+
+.topbar-search-btn:hover {
+  border-color: var(--gold);
+  color: var(--ink);
+}
+
+.topbar-kbd {
+  font-size: 0.68rem;
+  font-family: var(--font-sans);
+  padding: 1px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  color: var(--text-soft);
+}
+
+@media (max-width: 680px) {
+  .topbar-search-label,
+  .topbar-kbd {
+    display: none;
+  }
+  .topbar-search-btn {
+    width: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+}
+
+/* Active navigation brass hairline indicator */
+.nav-item {
+  position: relative;
+}
+
+.nav-item .active-indicator {
+  position: absolute;
+  left: -2px;
+  top: 7px;
+  bottom: 7px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--gold);
+}
+
+/* Atelier Drawer */
+.atelier-drawer-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 900;
+  background: rgba(24, 18, 28, 0.48);
+}
+
+.atelier-drawer {
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  z-index: 910;
+  width: min(440px, 92vw);
+  background: var(--surface);
+  color: var(--ink);
+  border-left: 1px solid var(--border);
+  box-shadow: -12px 0 36px rgba(24, 18, 28, 0.16);
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  padding: 20px;
+}
+
+.atelier-drawer-right {
+  right: 0;
+}
+
+.atelier-drawer-left {
+  left: 0;
+  border-left: none;
+  border-right: 1px solid var(--border);
+}
+
+/* Command Palette (Ctrl/Cmd + K) */
+.cmd-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  background: rgba(24, 18, 28, 0.56);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: min(12vh, 96px) 16px 24px;
+}
+
+.cmd-dialog {
+  width: min(620px, 100%);
+  max-height: 74vh;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--border-strong, var(--border));
+  border-radius: 12px;
+  box-shadow: 0 24px 60px rgba(20, 14, 24, 0.34);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.cmd-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cmd-input-row input {
+  flex: 1;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 0.96rem;
+}
+
+.cmd-close {
+  border: none;
+  background: transparent;
+  color: var(--text-soft);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 6px;
+}
+
+.cmd-close:hover {
+  color: var(--ink);
+  background: var(--surface-alt);
+}
+
+.cmd-results {
+  overflow-y: auto;
+  padding: 8px;
+  flex: 1;
+}
+
+.cmd-empty {
+  padding: 32px 16px;
+  text-align: center;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
+.cmd-group {
+  margin-bottom: 8px;
+}
+
+.cmd-group-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  padding: 8px 10px 4px;
+}
+
+.cmd-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.12s ease;
+}
+
+.cmd-item.active,
+.cmd-item:hover {
+  background: var(--purple-soft);
+}
+
+.cmd-item-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.cmd-item-copy strong {
+  font-size: 0.9rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmd-item-copy span {
+  font-size: 0.77rem;
+  color: var(--text-soft);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cmd-item small {
+  font-size: 0.72rem;
+  color: var(--text-soft);
+  white-space: nowrap;
+}
+
+.cmd-footer {
+  display: flex;
+  gap: 16px;
+  padding: 9px 16px;
+  border-top: 1px solid var(--border);
+  font-size: 0.72rem;
+  color: var(--text-soft);
+  background: var(--surface-alt);
+}
+
+/* Preferences Switches & Sliders */
+.pref-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+
+.pref-row strong {
+  display: block;
+  font-size: 0.92rem;
+}
+
+.pref-row small {
+  display: block;
+  color: var(--text-soft);
+  font-size: 0.8rem;
+  margin-top: 2px;
+}
+
+.pref-switch {
+  width: 46px;
+  height: 26px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+  padding: 2px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.pref-switch span {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--text-soft);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
+}
+
+.pref-switch.on {
+  background: var(--plum);
+  border-color: var(--plum);
+}
+
+.pref-switch.on span {
+  transform: translateX(20px);
+  background: #FBF7F0;
+}
+
+.pref-range {
+  width: min(220px, 100%);
+  accent-color: var(--plum);
+}
+
+.pref-cat-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px;
+  padding-bottom: 8px;
+}
+
+.pref-cat-toggle {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.84rem;
+  color: var(--ink);
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.pref-cat-toggle input {
+  accent-color: var(--plum);
+}
+
+/* Suppliers Directory */
+.atelier-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 14px 16px;
+}
+
+.atelier-filter-row {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.suppliers-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 16px;
+}
+
+.supplier-card {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 18px;
+  height: 100%;
+}
+
+.supplier-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.supplier-card-top h3 {
+  margin: 2px 0 0;
+  font-size: 1.32rem;
+  line-height: 1.15;
+}
+
+.supplier-contact {
+  color: var(--text-soft);
+  font-size: 0.8rem;
+}
+
+.supplier-star-btn {
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--text-soft);
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.supplier-star-btn.active {
+  color: var(--gold);
+  border-color: var(--gold);
+  background: var(--gold-soft);
+}
+
+.supplier-materials {
+  font-size: 0.86rem;
+  color: var(--ink);
+  margin: 0;
+}
+
+.supplier-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-size: 0.78rem;
+  color: var(--text-soft);
+}
+
+.supplier-meta span,
+.supplier-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.supplier-link {
+  color: var(--plum);
+  text-decoration: underline;
+}
+
+.supplier-notes {
+  font-size: 0.8rem;
+  color: var(--text-soft);
+  margin: 0;
+  font-style: italic;
+}
+
+.supplier-footer {
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.supplier-footer small {
+  color: var(--text-soft);
+  font-size: 0.76rem;
+}
+
+/* Inline SVG Atelier Analytics */
+.analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 16px;
+}
+
+.analytics-card {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.analytics-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.analytics-head h3 {
+  margin: 2px 0 0;
+  font-size: 1.38rem;
+}
+
+.analytics-legend {
+  display: flex;
+  gap: 12px;
+  font-size: 0.76rem;
+  color: var(--text-soft);
+}
+
+.analytics-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.analytics-legend i {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.analytics-chart-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.analytics-svg {
+  width: 100%;
+  height: auto;
+  max-height: 210px;
+  display: block;
+}
+
+.analytics-empty {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--text-soft);
+  font-size: 0.88rem;
+  border: 1px dashed var(--border);
+  border-radius: 8px;
+}
+
+.analytics-summary-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.analytics-summary-row small {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--text-soft);
+}
+
+.analytics-summary-row strong {
+  font-size: 0.96rem;
+}
+
+.analytics-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.analytics-bar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.analytics-bar-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.84rem;
+}
+
+.analytics-bar-track {
+  height: 10px;
+  border-radius: 5px;
+  background: var(--surface-alt);
+  overflow: hidden;
+  border: 1px solid var(--border);
+}
+
+.analytics-bar-fill {
+  height: 100%;
+  border-radius: 4px;
+}
+
+/* Contextual Lola Empty States */
+.atelier-empty-lola {
+  padding: 40px 24px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.atelier-empty-lola h3 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+.atelier-empty-lola p {
+  margin: 0;
+  max-width: 420px;
+  color: var(--text-soft);
+  font-size: 0.9rem;
+}
+
+/* Restrained Gold / Purple Foil Spark Burst in CardRevealTheatre */
+.theatre-spark-burst {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+  z-index: 40;
+}
+
+.theatre-spark-dot {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  box-shadow: 0 0 10px rgba(223, 190, 116, 0.7);
+}
+

@@ -4,7 +4,6 @@ import {
   FolderKanban,
   ShoppingBag,
   Wallet,
-  CalendarDays,
   Bell,
   Clock3,
   AlertTriangle,
@@ -14,17 +13,18 @@ import {
   Eye,
   EyeOff,
   ChevronRight,
-  Rabbit,
   Check,
   ArrowUpRight,
   PiggyBank,
 } from "lucide-react";
 import {
   db,
+  normalizeScoopStatus,
   type AppNotification,
   type CalendarEvent,
   type Order,
   type ScoopOrder,
+  type CustomOrder,
   type Project,
   type Note,
   type Transaction,
@@ -35,6 +35,8 @@ import {
   type ActivityLog,
 } from "../db/database";
 import { formatTnd, todayIso, addDaysIso, formatDateShort, formatRelativeTime, currentMonthIso } from "../utils/format";
+import { LOOPI_LOGO_URL, getLolaPoseUrl } from "../utils/lolaAssets";
+import { LoopiTarotCardIcon, LoopiBunnyEarsIcon, BotanicalRule, BotanicalSprig, CornerFiligree } from "./LoopiIcons";
 import TodoList from "./TodoList";
 import { syncSmartNotifications } from "../utils/notifications";
 
@@ -91,6 +93,7 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
   const [events, setEvents] = useState<CalendarEvent[]>([]);
   const [orders, setOrders] = useState<Order[]>([]);
   const [scoopOrders, setScoopOrders] = useState<ScoopOrder[]>([]);
+  const [customOrders, setCustomOrders] = useState<CustomOrder[]>([]);
   const [projects, setProjects] = useState<Project[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
@@ -107,6 +110,7 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
       ev,
       ord,
       scOrd,
+      cuOrd,
       proj,
       nt,
       tx,
@@ -121,6 +125,7 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
       db.calendarEvents.toArray(),
       db.orders.toArray(),
       db.scoopOrders.toArray(),
+      db.customOrders.toArray(),
       db.projects.toArray(),
       db.notes.toArray(),
       db.transactions.toArray(),
@@ -149,6 +154,7 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
     setEvents(ev.sort((a, b) => a.date.localeCompare(b.date)));
     setOrders(ord.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
     setScoopOrders(scOrd.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
+    setCustomOrders(cuOrd.sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
     setProjects(proj);
     setNotes(nt.sort((a, b) => (a.isPinned !== b.isPinned ? (a.isPinned ? -1 : 1) : b.updatedAt.localeCompare(a.updatedAt))));
     setTransactions(tx);
@@ -195,7 +201,11 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
   const totalExpense = transactions.filter((t) => t.type === "expense").reduce((s, t) => s + t.amountMillimes, 0);
   const totalFinishedAvail = finishedStock.reduce((s, f) => s + Math.max(0, f.quantityOnHand - f.quantityReserved), 0);
   const activeProjects = projects.filter((p) => p.status === "in-progress" || p.status === "planned");
-  const pendingScoops = scoopOrders.filter((o) => o.status !== "completed" && o.status !== "cancelled");
+  const pendingScoops = scoopOrders.filter((o) => {
+    const s = normalizeScoopStatus(o.status);
+    return s !== "delivered" && s !== "cancelled";
+  });
+  const pendingCustom = customOrders.filter((o) => o.reviewStatus !== "rejected" && o.deliveryStatus !== "delivered");
   const pendingOrders = orders.filter((o) => o.status !== "delivered" && o.status !== "cancelled");
   const upcomingEvents = events.filter((e) => e.date >= today && e.date <= nextWeek).slice(0, 4);
   const activeNotifs = notifications.filter((n) => !n.isDismissed && !n.isArchived).slice(0, 4);
@@ -205,9 +215,9 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
 
   const quickActions = [
     { label: "New scoop order", icon: Sparkles, target: "Mystery scoops" },
-    { label: "Open Brand atelier", icon: Rabbit, target: "Brand atelier" },
-    { label: "Add calendar event", icon: CalendarDays, target: "Calendar" },
-    { label: "Record transaction", icon: Wallet, target: "Finances" },
+    { label: "Card library", icon: LoopiTarotCardIcon, target: "Card library" },
+    { label: "Custom orders", icon: LoopiBunnyEarsIcon, target: "Custom orders" },
+    { label: "All orders", icon: ShoppingBag, target: "All orders" },
   ];
 
   function renderWidget(w: WidgetPref) {
@@ -352,7 +362,7 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
                     <Sparkles size={14} />
                     <div>
                       <strong>{so.orderNumber} — {so.tierSnapshotName ?? "Scoop"}</strong>
-                      <small>{so.status} · {formatTnd(so.totalMillimes)}</small>
+                      <small>{normalizeScoopStatus(so.status)} · {formatTnd(so.totalMillimes)}</small>
                     </div>
                   </div>
                 ))}
@@ -365,21 +375,43 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
           <>
             <div className="section-heading">
               <div><div className="eyebrow">RECENT</div><h2>Recent orders</h2></div>
-              <button type="button" className="yarn-text-button" onClick={() => onNavigate("Orders & customers")}>View all</button>
+              <button type="button" className="yarn-text-button" onClick={() => onNavigate("All orders")}>View all</button>
             </div>
-            {orders.length === 0 && scoopOrders.length === 0 ? (
+            {orders.length === 0 && scoopOrders.length === 0 && customOrders.length === 0 ? (
               <div className="todo-empty">No orders yet.</div>
             ) : (
               <div className="overview-mini-list">
-                {orders.slice(0, 4).map((o) => (
-                  <div key={o.id} className="overview-mini-row">
-                    <ShoppingBag size={14} />
-                    <div>
-                      <strong>{o.orderNumber}</strong>
-                      <small>{o.orderDate} · {o.status} · {formatTnd(o.totalMillimes)}</small>
+                {[
+                  ...orders.map((o) => ({
+                    id: `reg-${o.id}`,
+                    title: o.orderNumber,
+                    meta: `Regular · ${o.orderDate} · ${o.status} · ${formatTnd(o.totalMillimes)}`,
+                    sortKey: o.createdAt,
+                  })),
+                  ...scoopOrders.map((s) => ({
+                    id: `sc-${s.id}`,
+                    title: s.orderNumber,
+                    meta: `Scoop · ${normalizeScoopStatus(s.status)} · ${formatTnd(s.totalMillimes)}`,
+                    sortKey: s.createdAt,
+                  })),
+                  ...customOrders.map((c) => ({
+                    id: `cu-${c.id}`,
+                    title: c.requestNumber,
+                    meta: `Custom · ${c.reviewStatus} · ${c.agreedTotalMillimes ? formatTnd(c.agreedTotalMillimes) : "Quote pending"}`,
+                    sortKey: c.createdAt,
+                  })),
+                ]
+                  .sort((a, b) => b.sortKey.localeCompare(a.sortKey))
+                  .slice(0, 4)
+                  .map((item) => (
+                    <div key={item.id} className="overview-mini-row">
+                      <ShoppingBag size={14} />
+                      <div>
+                        <strong>{item.title}</strong>
+                        <small>{item.meta}</small>
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  ))}
               </div>
             )}
           </>
@@ -397,8 +429,8 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
                 <small>Scoops awaiting flip / pack</small>
               </div>
               <div>
-                <strong>{pendingOrders.length}</strong>
-                <small>Custom orders in progress</small>
+                <strong>{pendingCustom.length + pendingOrders.length}</strong>
+                <small>{pendingCustom.length} custom · {pendingOrders.length} regular</small>
               </div>
             </div>
           </>
@@ -544,32 +576,47 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
 
   return (
     <div className="dashboard-content">
-      <section className="welcome-section">
+      <section className="welcome-section atelier-folio-hero">
+        <CornerFiligree position="tl" />
+        <CornerFiligree position="tr" />
+        <CornerFiligree position="bl" />
+        <CornerFiligree position="br" />
         <div className="welcome-copy">
-          <div className="eyebrow"><Sparkles size={14} /> YOUR LITTLE CREATIVE HEADQUARTERS</div>
-          <h1>A lovely day to<br /><span>make something.</span></h1>
-          <p>Your mystery scoops, brand atelier, calendar, finances, and studio notes — all live in your local workspace.</p>
-          <div style={{ display: "flex", gap: 10, marginTop: 18, flexWrap: "wrap" }}>
+          <div className="eyebrow">Atelier journal · Local edition</div>
+          <h1>A quiet hour to<br /><em>make something lovely.</em></h1>
+          <p>Mystery scoop orders, the Victorian tarot deck, patterns, custom commissions, and studio accounts — bound together in one calm desk.</p>
+          <div className="hero-actions-row">
+            <button
+              type="button"
+              className="yarn-button yarn-button-primary"
+              onClick={() => onNavigate("Mystery scoops")}
+            >
+              <Sparkles size={15} strokeWidth={1.6} /> Open mystery scoops
+            </button>
             <button
               type="button"
               className="yarn-button yarn-button-secondary"
               onClick={() => setCustomizing((v) => !v)}
             >
-              {customizing ? <Check size={15} /> : <SlidersHorizontal size={15} />}
-              {customizing ? "Done customizing" : "Customize dashboard"}
+              {customizing ? <Check size={15} strokeWidth={1.6} /> : <SlidersHorizontal size={15} strokeWidth={1.6} />}
+              {customizing ? "Done arranging" : "Arrange desk"}
             </button>
           </div>
         </div>
-        <div className="welcome-art" aria-hidden="true">
-          <div className="art-orbit orbit-one" />
-          <div className="art-orbit orbit-two" />
-          <div className="art-sparkle sparkle-one">✳</div>
-          <div className="art-sparkle sparkle-two">✧</div>
-          <div className="art-circle">
-            <Rabbit size={83} strokeWidth={1.1} />
+        <figure className="welcome-art-atelier">
+          <BotanicalSprig className="atelier-sprig atelier-sprig-left" />
+          <div className="atelier-arch-plate">
+            <img
+              src={getLolaPoseUrl("pose-06")}
+              alt="Lola with crochet hook and yarn"
+              className="welcome-lola-img"
+              width={168}
+              height={168}
+            />
           </div>
-          <div className="art-caption">a little loop of creativity</div>
-        </div>
+          <BotanicalSprig className="atelier-sprig atelier-sprig-right" />
+          <figcaption className="atelier-plate-caption">Fig. I — Lola at the hook</figcaption>
+        </figure>
       </section>
 
       {customizing && (
@@ -614,14 +661,22 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
         </section>
       )}
 
-      <section className="bottom-banner">
-        <div className="banner-icon"><Rabbit size={25} /></div>
+      <BotanicalRule />
+
+      <section className="bottom-banner atelier-colophon">
+        <img
+          src={LOOPI_LOGO_URL}
+          alt="Loopi Studio emblem"
+          className="colophon-emblem"
+          width={42}
+          height={42}
+        />
         <div className="banner-copy">
           <strong>Not just crochet, it&apos;s Loopi!</strong>
-          <span>Your mystery scoop studio and brand atelier are ready whenever you are.</span>
+          <span>Handcrafted mystery scoops, botanical tarot cards, custom orders, and studio records.</span>
         </div>
-        <button onClick={() => onNavigate("Mystery scoops")} className="banner-link">
-          Open mystery scoops <ChevronRight size={16} />
+        <button type="button" onClick={() => onNavigate("Card library")} className="banner-link">
+          Browse card deck <ChevronRight size={15} strokeWidth={1.6} />
         </button>
       </section>
     </div>

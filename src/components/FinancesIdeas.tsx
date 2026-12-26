@@ -10,23 +10,33 @@ import {
   PiggyBank,
   Trash2,
   Edit3,
+  Download,
 } from "lucide-react";
 import {
   db,
   createId,
   createTimestamps,
   type Transaction,
+  type ScoopOrder,
+  type Order,
+  type CustomOrder,
 } from "../db/database";
 import { formatTnd, parseTndToMillimes, todayIso, logActivity } from "../utils/format";
+import { playAtelierSound } from "../utils/lolaAssets";
 import IncomeTracker from "./IncomeTracker";
 import BudgetTracker from "./BudgetTracker";
 import InspirationWishlist from "./InspirationWishlist";
 import ConfirmModal from "./ConfirmModal";
+import AtelierAnalytics from "./AtelierAnalytics";
+import { AtelierAnimatedNumber, LolaMoment } from "./AtelierMotion";
 
 type FinancesTab = "ledger" | "income" | "budget" | "ideas";
 
 export default function FinancesIdeas({ initialTab = "ledger" }: { initialTab?: FinancesTab }) {
   const [transactions, setTransactions] = useState<Transaction[]>([]);
+  const [scoopOrders, setScoopOrders] = useState<ScoopOrder[]>([]);
+  const [regularOrders, setRegularOrders] = useState<Order[]>([]);
+  const [customOrders, setCustomOrders] = useState<CustomOrder[]>([]);
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<FinancesTab>(initialTab);
 
@@ -48,15 +58,45 @@ export default function FinancesIdeas({ initialTab = "ledger" }: { initialTab?: 
   async function refresh(showLoading = true) {
     if (showLoading) setLoading(true);
     try {
-      const items = await db.transactions.toArray();
+      const [items, sOrders, rOrders, cOrders] = await Promise.all([
+        db.transactions.toArray(),
+        db.scoopOrders.toArray(),
+        db.orders.toArray(),
+        db.customOrders.toArray(),
+      ]);
       items.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
       setTransactions(items);
+      setScoopOrders(sOrders);
+      setRegularOrders(rOrders);
+      setCustomOrders(cOrders);
     } catch (err) {
       console.error(err);
       setError("Could not load transactions.");
     } finally {
       if (showLoading) setLoading(false);
     }
+  }
+
+  function exportLedgerCsv() {
+    const header = ["Date", "Type", "Category", "Description", "Payment Method", "Amount (TND)"];
+    const escape = (v: string) => `"${String(v ?? "").replaceAll('"', '""')}"`;
+    const rows = transactions.map((t) => [
+      t.date,
+      t.type,
+      t.category,
+      t.description,
+      t.paymentMethod ?? "",
+      ((t.amountMillimes || 0) / 1000).toFixed(3),
+    ]);
+    const csv = [header, ...rows].map((r) => r.map(escape).join(",")).join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `loopi-ledger-${todayIso()}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    playAtelierSound("save");
   }
 
   useEffect(() => {
@@ -207,28 +247,45 @@ export default function FinancesIdeas({ initialTab = "ledger" }: { initialTab?: 
           <div className="yarn-stats">
             <article className="yarn-stat">
               <span>Total income</span>
-              <strong>{formatTnd(totalIncome)}</strong>
+              <strong><AtelierAnimatedNumber value={totalIncome} format={formatTnd} /></strong>
               <small>Collected revenue</small>
             </article>
             <article className="yarn-stat">
               <span>Total expenses</span>
-              <strong>{formatTnd(totalExpense)}</strong>
+              <strong><AtelierAnimatedNumber value={totalExpense} format={formatTnd} /></strong>
               <small>Yarn, packaging & supplies</small>
             </article>
             <article className="yarn-stat yarn-stat-highlight">
               <span>Net profit</span>
-              <strong>{formatTnd(netProfit)}</strong>
+              <strong><AtelierAnimatedNumber value={netProfit} format={formatTnd} /></strong>
               <small>Income minus expenses</small>
             </article>
           </div>
 
+          <div style={{ margin: "16px 0" }}>
+            <AtelierAnalytics
+              transactions={transactions}
+              scoopOrders={scoopOrders}
+              regularOrders={regularOrders}
+              customOrders={customOrders}
+            />
+          </div>
+
+          {transactions.length > 0 && (
+            <div style={{ display: "flex", justifyContent: "flex-end", marginBottom: 10 }}>
+              <button type="button" className="yarn-button yarn-button-secondary" onClick={exportLedgerCsv}>
+                <Download size={14} /> Export CSV ledger
+              </button>
+            </div>
+          )}
+
           {loading ? (
             <div className="yarn-empty">Loading transactions...</div>
           ) : transactions.length === 0 ? (
-            <div className="yarn-empty">
-              <Wallet size={32} />
+            <div className="panel atelier-empty-lola">
+              <LolaMoment poseId="pose-02" size={92} mood="float" alt="Lola hugging yarn" />
               <h3>No financial transactions recorded</h3>
-              <p>Add your first income or expense transaction to track profitability.</p>
+              <p>Add your first income or expense transaction to unlock live studio charts and margin tracking.</p>
               <button className="yarn-button yarn-button-primary" onClick={openNew} type="button">
                 <Plus size={15} /> Add transaction
               </button>

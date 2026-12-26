@@ -1,19 +1,32 @@
-
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Download,
   Upload,
   ShieldCheck,
   Database,
   FileJson,
+  AlertTriangle,
 } from "lucide-react";
-import { downloadBackup, restoreBackup } from "../db/backup";
+import {
+  BACKUP_TABLE_NAMES,
+  downloadBackup,
+  getEstimatedMediaBackupSize,
+  restoreBackup,
+} from "../db/backup";
+import { formatFileSize } from "../utils/lolaAssets";
+import ConfirmModal from "./ConfirmModal";
 
 export default function BackupSettings() {
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
   const [error, setError] = useState(false);
+  const [mediaBytes, setMediaBytes] = useState(0);
+  const [pendingRestoreFile, setPendingRestoreFile] = useState<File | null>(null);
+
+  useEffect(() => {
+    void getEstimatedMediaBackupSize().then(setMediaBytes).catch(() => {});
+  }, []);
 
   async function handleExport() {
     setBusy(true);
@@ -21,39 +34,38 @@ export default function BackupSettings() {
     setError(false);
 
     try {
-      await downloadBackup();
-      setMessage("Your Loopi Studio backup has been prepared.");
+      const result = await downloadBackup();
+      setMessage(
+        `Backup exported! ${result.recordCount} records across ${result.tableCount} tables (${formatFileSize(result.sizeBytes)}).`
+      );
+      const nextBytes = await getEstimatedMediaBackupSize();
+      setMediaBytes(nextBytes);
     } catch (err) {
       setError(true);
-      setMessage(
-        err instanceof Error ? err.message : "Backup export failed."
-      );
+      setMessage(err instanceof Error ? err.message : "Backup export failed.");
     } finally {
       setBusy(false);
     }
   }
 
-  async function handleRestore(file: File) {
-    if (!window.confirm(
-      "Restoring this backup will replace all current Loopi Studio records. Before proceeding, a safety backup of your current data will be downloaded. Do you want to continue?"
-    )) {
-      if (fileInput.current) fileInput.current.value = "";
-      return;
-    }
+  async function confirmAndRestore() {
+    if (!pendingRestoreFile) return;
+    const file = pendingRestoreFile;
+    setPendingRestoreFile(null);
 
     setBusy(true);
     setMessage("");
     setError(false);
 
     try {
-      // Preserve the current database before replacing its contents.
       await downloadBackup();
-
       const summary = await restoreBackup(file);
 
       setMessage(
-        `Restore successful! ${summary.recordCount} records restored across 11 tables. Your previous data was downloaded as a safety backup.`
+        `Restore successful! ${summary.recordCount} records restored across ${summary.tableCount} tables. Your previous data was downloaded as a safety backup.`
       );
+      const nextBytes = await getEstimatedMediaBackupSize();
+      setMediaBytes(nextBytes);
     } catch (err) {
       setError(true);
       setMessage(
@@ -70,15 +82,23 @@ export default function BackupSettings() {
       <div className="section-heading">
         <div>
           <div className="eyebrow">KEEP YOUR WORK SAFE</div>
-          <h2>Data & backups</h2>
+          <h2>Data &amp; backups</h2>
         </div>
         <ShieldCheck className="heading-decoration" size={21} />
       </div>
 
       <p className="backup-description">
-        Your business records are stored locally on this device.
-        Create backups regularly so your Loopi data stays protected.
+        All {BACKUP_TABLE_NAMES.length} studio tables — including Mystery Scoop tiers, Card Library &amp; artwork, saved reveals, Custom Orders, Pattern Library files, and settings — are stored locally on this device and included in every backup.
       </p>
+
+      {mediaBytes > 8 * 1024 * 1024 && (
+        <div className="backup-message backup-warning-note" role="status">
+          <AlertTriangle size={16} />
+          <span>
+            Uploaded attachments currently total {formatFileSize(mediaBytes)}. Backups remain safe, though JSON files will include those encoded attachments.
+          </span>
+        </div>
+      )}
 
       <div className="backup-actions">
         <div className="backup-action-card">
@@ -86,13 +106,14 @@ export default function BackupSettings() {
             <Download size={21} />
           </span>
           <div className="backup-action-copy">
-            <strong>Export a backup</strong>
-            <span>Download all your records into one JSON file.</span>
+            <strong>Export a complete backup</strong>
+            <span>Download all {BACKUP_TABLE_NAMES.length} tables and uploaded files into one JSON archive.</span>
           </div>
           <button
             className="backup-button"
-            onClick={handleExport}
+            onClick={() => void handleExport()}
             disabled={busy}
+            type="button"
           >
             <Download size={16} />
             Export
@@ -105,12 +126,13 @@ export default function BackupSettings() {
           </span>
           <div className="backup-action-copy">
             <strong>Restore a backup</strong>
-            <span>Replace your current records using a previous backup.</span>
+            <span>Compatible with Loopi Studio backups (v1 through v6). Automatically downloads a safety backup first.</span>
           </div>
           <button
             className="backup-button"
             onClick={() => fileInput.current?.click()}
             disabled={busy}
+            type="button"
           >
             <Upload size={16} />
             Restore
@@ -123,7 +145,7 @@ export default function BackupSettings() {
             hidden
             onChange={(event) => {
               const file = event.target.files?.[0];
-              if (file) void handleRestore(file);
+              if (file) setPendingRestoreFile(file);
             }}
           />
         </div>
@@ -132,7 +154,7 @@ export default function BackupSettings() {
       {busy && (
         <div className="backup-status">
           <Database size={16} />
-          Processing your data. Please don't close Loopi Studio...
+          Processing your data. Please don&apos;t close Loopi Studio...
         </div>
       )}
 
@@ -146,10 +168,23 @@ export default function BackupSettings() {
       <div className="backup-footnote">
         <ShieldCheck size={15} />
         <span>
-          Backup files contain private business information. Keep them
-          somewhere secure and never upload them to your public repository.
+          Backup files contain private customer and business records. Store them somewhere secure and never commit them to a public repository.
         </span>
       </div>
+
+      {pendingRestoreFile && (
+        <ConfirmModal
+          open
+          title="Restore Loopi Studio backup?"
+          message={`Restoring "${pendingRestoreFile.name}" will replace all current records across ${BACKUP_TABLE_NAMES.length} tables. A safety backup of your current data will be downloaded first.`}
+          confirmLabel="Download safety backup & restore"
+          onConfirm={() => void confirmAndRestore()}
+          onCancel={() => {
+            setPendingRestoreFile(null);
+            if (fileInput.current) fileInput.current.value = "";
+          }}
+        />
+      )}
     </section>
   );
 }
