@@ -286,6 +286,7 @@ export default function CardRevealTheatre({
           cardTitleSnapshot: card.cardTitle,
           cardCategorySnapshot: card.category,
           lolaPoseIdSnapshot: card.lolaPoseId,
+          artworkMediaIdSnapshot: card.artworkMediaId,
           frameThemeSnapshot: card.frameTheme,
           productIdSnapshot: card.productId,
           productNameSnapshot: card.productName,

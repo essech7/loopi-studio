@@ -46,20 +46,428 @@ const FRAME_CYCLE: NonNullable<ScoopCard["frameTheme"]>[] = [
   "royal-gold",
 ];
 
-function matchesSkipList(text: string, skipTokens: string[]): boolean {
-  if (skipTokens.length === 0) return false;
+export type EligibilityInput = {
+  order: Pick<
+    ScoopOrder,
+    "luckyColor" | "colorThemePreference" | "preferredColors" | "preferredStyles" | "skipList"
+  >;
+  tier: ScoopTier;
+  requestedCardCount: number;
+  cards: ScoopCard[];
+  products: Product[];
+  finishedStock: FinishedStockItem[];
+};
+
+export type EligiblePoolItem = {
+  key: string;
+  card?: ScoopCard;
+  product?: Product;
+  title: string;
+  category: string;
+  rarity: ScoopCard["rarity"];
+  copyCount: number;
+  preferenceScore: number;
+  matchedPrefs: string[];
+  weightPerCopy: number;
+  hasStockRecords: boolean;
+  availableStock: number;
+  isStockDepleted: boolean;
+};
+
+export type ExcludedPoolItem = {
+  key: string;
+  card?: ScoopCard;
+  product?: Product;
+  title: string;
+  category: string;
+  rarity: ScoopCard["rarity"];
+  reason: string;
+};
+
+export type ScoopEligibilityReport = {
+  source: "cards" | "products-fallback" | "empty";
+  tierRules: {
+    tierName: string;
+    startCardCount: number;
+    requestedCardCount: number;
+    maxGoldUpgrades: number;
+    isAutoGoldCap: boolean;
+    eligibleCategories: string[];
+    eligibleProductIds: string[];
+    extraProductRules?: string;
+    freebieRules?: string;
+    theme?: string;
+  };
+  skipTokens: string[];
+  prefTokens: string[];
+  eligibleItems: EligiblePoolItem[];
+  drawableItems: EligiblePoolItem[];
+  excludedItems: ExcludedPoolItem[];
+  totalDeckCopies: number;
+  drawableCopies: number;
+  goldEligibleCount: number;
+  purpleEligibleCount: number;
+  wishColorEligibleCount: number;
+  warnings: string[];
+};
+
+type PoolEntry = {
+  card?: ScoopCard;
+  product?: Product;
+  title: string;
+  category: string;
+  rarity: ScoopCard["rarity"];
+  lolaPoseId: string;
+  artworkMediaId?: string;
+  frameTheme: NonNullable<ScoopCard["frameTheme"]>;
+  costMillimes?: number;
+  weight: number;
+};
+
+function findMatchingSkipToken(text: string, skipTokens: string[]): string | null {
+  if (skipTokens.length === 0) return null;
   const lower = text.toLowerCase();
-  return skipTokens.some((token) => token && lower.includes(token));
+  for (const token of skipTokens) {
+    if (token && lower.includes(token)) return token;
+  }
+  return null;
 }
 
-function scorePreferenceMatch(candidate: string, prefs: string[]): number {
-  if (prefs.length === 0) return 0;
+function getPreferenceMatches(candidate: string, prefs: string[]): { score: number; matched: string[] } {
+  if (prefs.length === 0) return { score: 0, matched: [] };
   const lower = candidate.toLowerCase();
+  const matched: string[] = [];
   let score = 0;
   for (const p of prefs) {
-    if (p && lower.includes(p)) score += 3;
+    if (p && lower.includes(p)) {
+      score += 3;
+      if (!matched.includes(p)) matched.push(p);
+    }
   }
-  return score;
+  return { score, matched };
+}
+
+function computeMaxGoldUpgrades(tier: ScoopTier, requestedCardCount: number): { maxGold: number; isAuto: boolean } {
+  if (typeof tier.maxGoldUpgrades === "number" && tier.maxGoldUpgrades >= 0) {
+    return { maxGold: tier.maxGoldUpgrades, isAuto: false };
+  }
+  const autoCap = tier.name.toLowerCase().includes("vip")
+    ? Math.max(4, Math.floor(requestedCardCount * 0.2))
+    : Math.max(1, Math.floor(requestedCardCount * 0.12));
+  return { maxGold: autoCap, isAuto: true };
+}
+
+/**
+ * Single source of truth for evaluating card/product eligibility, tier rules,
+ * skip-list exclusions, preference boosts, and live stock availability.
+ * Reused directly by both the operator Prep Studio preview and generateScoopSelection().
+ */
+export function evaluateScoopEligibility({
+  order,
+  tier,
+  requestedCardCount,
+  cards,
+  products,
+  finishedStock,
+}: EligibilityInput): ScoopEligibilityReport {
+  const warnings: string[] = [];
+  const productMap = new Map(products.map((p) => [p.id, p]));
+  const stockByProductId = new Map<string, FinishedStockItem[]>();
+
+  for (const fs of finishedStock) {
+    const list = stockByProductId.get(fs.productId) ?? [];
+    list.push(fs);
+    stockByProductId.set(fs.productId, list);
+  }
+
+  const getProductStock = (productId?: string): { hasStockRecords: boolean; availableStock: number } => {
+    if (!productId) return { hasStockRecords: false, availableStock: 0 };
+    const stocks = stockByProductId.get(productId);
+    if (!stocks || stocks.length === 0) return { hasStockRecords: false, availableStock: 0 };
+    const availableStock = stocks.reduce((sum, fs) => sum + Math.max(0, fs.quantityOnHand - fs.quantityReserved), 0);
+    return { hasStockRecords: true, availableStock };
+  };
+
+  const skipTokens = (order.skipList ?? "")
+    .split(/[,;\n]+/)
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+
+  const prefTokens = [
+    order.luckyColor ?? "",
+    order.colorThemePreference ?? "",
+    ...(order.preferredColors ?? []),
+    ...(order.preferredStyles ?? []),
+  ]
+    .join(",")
+    .split(/[,;\n]+/)
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+
+  const eligibleCategories = (tier.eligibleCategories ?? []).map((c) => c.trim()).filter(Boolean);
+  const eligibleCatSet = new Set(eligibleCategories.map((c) => c.toLowerCase()));
+  const eligibleProductIds = (tier.eligibleProductIds ?? []).filter(Boolean);
+  const eligibleProdSet = new Set(eligibleProductIds);
+  const { maxGold, isAuto: isAutoGoldCap } = computeMaxGoldUpgrades(tier, requestedCardCount);
+
+  const eligibleItems: EligiblePoolItem[] = [];
+  const excludedItems: ExcludedPoolItem[] = [];
+
+  for (const card of cards) {
+    const prod = card.productId ? productMap.get(card.productId) : undefined;
+    const category = card.category ?? prod?.category ?? "Crochet Treasure";
+    const catLower = category.toLowerCase();
+    const combined = `${card.name} ${card.category ?? ""} ${prod?.name ?? ""} ${prod?.colorTheme ?? ""}`;
+
+    if (!card.isEligible || !card.isAvailable) {
+      excludedItems.push({
+        key: `card-${card.id}`,
+        card,
+        product: prod,
+        title: card.name,
+        category,
+        rarity: card.rarity,
+        reason: !card.isEligible ? "Marked ineligible in Card Library" : "Marked unavailable in Card Library",
+      });
+      continue;
+    }
+    if (card.eligibleTierIds && card.eligibleTierIds.length > 0 && !card.eligibleTierIds.includes(tier.id)) {
+      excludedItems.push({
+        key: `card-${card.id}`,
+        card,
+        product: prod,
+        title: card.name,
+        category,
+        rarity: card.rarity,
+        reason: `Restricted to other tiers (not ${tier.name})`,
+      });
+      continue;
+    }
+    if (eligibleCatSet.size > 0 && catLower && !eligibleCatSet.has(catLower)) {
+      excludedItems.push({
+        key: `card-${card.id}`,
+        card,
+        product: prod,
+        title: card.name,
+        category,
+        rarity: card.rarity,
+        reason: `Category "${category}" excluded by ${tier.name} tier`,
+      });
+      continue;
+    }
+    if (eligibleProdSet.size > 0 && card.productId && !eligibleProdSet.has(card.productId)) {
+      excludedItems.push({
+        key: `card-${card.id}`,
+        card,
+        product: prod,
+        title: card.name,
+        category,
+        rarity: card.rarity,
+        reason: `Linked product excluded by ${tier.name} tier`,
+      });
+      continue;
+    }
+    const skipMatch = findMatchingSkipToken(combined, skipTokens);
+    if (skipMatch) {
+      excludedItems.push({
+        key: `card-${card.id}`,
+        card,
+        product: prod,
+        title: card.name,
+        category,
+        rarity: card.rarity,
+        reason: `Matches skip list: "${skipMatch}"`,
+      });
+      continue;
+    }
+
+    const stock = getProductStock(prod?.id);
+    const isStockDepleted = stock.hasStockRecords && stock.availableStock <= 0;
+    const { score: preferenceScore, matched: matchedPrefs } = getPreferenceMatches(combined, prefTokens);
+    const copyCount = Math.max(1, Math.min(50, Math.round(card.copyCount || 1)));
+
+    const item: EligiblePoolItem = {
+      key: `card-${card.id}`,
+      card,
+      product: prod,
+      title: card.name,
+      category,
+      rarity: card.rarity,
+      copyCount,
+      preferenceScore,
+      matchedPrefs,
+      weightPerCopy: 1 + preferenceScore,
+      hasStockRecords: stock.hasStockRecords,
+      availableStock: stock.availableStock,
+      isStockDepleted,
+    };
+
+    if (isStockDepleted) {
+      excludedItems.push({
+        key: item.key,
+        card,
+        product: prod,
+        title: item.title,
+        category: item.category,
+        rarity: item.rarity,
+        reason: "Out of available finished stock (oversell guard)",
+      });
+    }
+    eligibleItems.push(item);
+  }
+
+  let source: ScoopEligibilityReport["source"] = "cards";
+
+  if (eligibleItems.length === 0) {
+    // Same fallback as generator: active eligible products when no Card Library cards match
+    const fallbackExcluded: ExcludedPoolItem[] = [];
+    for (const prod of products) {
+      const category = prod.category ?? "Crochet Charm";
+      const catLower = category.toLowerCase();
+      const rarity: ScoopCard["rarity"] = prod.rarity ?? (prod.isGoldUpgradeEligible ? "gold" : "standard");
+      const combined = `${prod.name} ${prod.category ?? ""} ${prod.colorTheme ?? ""}`;
+
+      if (!prod.isActive || prod.scoopEligible === false) {
+        fallbackExcluded.push({
+          key: `prod-${prod.id}`,
+          product: prod,
+          title: prod.name,
+          category,
+          rarity,
+          reason: !prod.isActive ? "Product inactive" : "Product not scoop-eligible",
+        });
+        continue;
+      }
+      if (eligibleCatSet.size > 0 && catLower && !eligibleCatSet.has(catLower)) {
+        fallbackExcluded.push({
+          key: `prod-${prod.id}`,
+          product: prod,
+          title: prod.name,
+          category,
+          rarity,
+          reason: `Category "${category}" excluded by ${tier.name} tier`,
+        });
+        continue;
+      }
+      if (eligibleProdSet.size > 0 && !eligibleProdSet.has(prod.id)) {
+        fallbackExcluded.push({
+          key: `prod-${prod.id}`,
+          product: prod,
+          title: prod.name,
+          category,
+          rarity,
+          reason: `Product excluded by ${tier.name} tier`,
+        });
+        continue;
+      }
+      const skipMatch = findMatchingSkipToken(combined, skipTokens);
+      if (skipMatch) {
+        fallbackExcluded.push({
+          key: `prod-${prod.id}`,
+          product: prod,
+          title: prod.name,
+          category,
+          rarity,
+          reason: `Matches skip list: "${skipMatch}"`,
+        });
+        continue;
+      }
+
+      const stock = getProductStock(prod.id);
+      const isStockDepleted = stock.hasStockRecords && stock.availableStock <= 0;
+      const { score: preferenceScore, matched: matchedPrefs } = getPreferenceMatches(combined, prefTokens);
+      const item: EligiblePoolItem = {
+        key: `prod-${prod.id}`,
+        product: prod,
+        title: prod.name,
+        category,
+        rarity,
+        copyCount: 1,
+        preferenceScore,
+        matchedPrefs,
+        weightPerCopy: 1 + preferenceScore,
+        hasStockRecords: stock.hasStockRecords,
+        availableStock: stock.availableStock,
+        isStockDepleted,
+      };
+      if (isStockDepleted) {
+        fallbackExcluded.push({
+          key: item.key,
+          product: prod,
+          title: item.title,
+          category: item.category,
+          rarity: item.rarity,
+          reason: "Out of available finished stock (oversell guard)",
+        });
+      }
+      eligibleItems.push(item);
+    }
+
+    if (eligibleItems.length > 0) {
+      source = "products-fallback";
+      warnings.push(
+        "Card Library has no eligible matching cards — drawing from active Product Catalog. Create illustrated cards in the Card Library for full deck control."
+      );
+      excludedItems.push(...fallbackExcluded);
+    } else {
+      source = "empty";
+      warnings.push(
+        "No eligible cards or products matched this tier and skip list. Placeholder draw slots will be created for manual selection."
+      );
+      if (cards.length === 0) excludedItems.push(...fallbackExcluded);
+    }
+  }
+
+  const drawableItems = eligibleItems.filter((item) => !item.isStockDepleted);
+  const totalDeckCopies = eligibleItems.reduce((sum, item) => sum + item.copyCount, 0);
+  const drawableCopies = drawableItems.reduce((sum, item) => sum + item.copyCount, 0);
+  const goldEligibleCount = drawableItems.filter((i) => i.rarity === "gold").length;
+  const purpleEligibleCount = drawableItems.filter((i) => i.rarity === "purple").length;
+  const wishColorEligibleCount = drawableItems.filter((i) => i.rarity === "wish-color").length;
+
+  // Check if stock-tracked items alone are lower than requested card count (and no untracked items exist)
+  const hasUntrackedDrawable = drawableItems.some((i) => !i.hasStockRecords);
+  const totalTrackedStock = drawableItems
+    .filter((i) => i.hasStockRecords)
+    .reduce((sum, i) => sum + i.availableStock, 0);
+  if (drawableItems.length > 0 && !hasUntrackedDrawable && totalTrackedStock < requestedCardCount) {
+    warnings.push(
+      `Only ${totalTrackedStock} stocked unit${totalTrackedStock === 1 ? "" : "s"} available across eligible items for ${requestedCardCount} requested card${requestedCardCount === 1 ? "" : "s"}. Unfilled slots will be marked for manual assignment.`
+    );
+  }
+  if (drawableItems.length === 0 && eligibleItems.length > 0) {
+    warnings.push("All eligible cards are currently out of finished stock — oversell guard will leave slots unassigned.");
+  }
+  if (maxGold === 0 && goldEligibleCount > 0) {
+    warnings.push(`Gold cap is 0 for ${tier.name} — ${goldEligibleCount} eligible gold card(s) will not be drawn.`);
+  }
+
+  return {
+    source,
+    tierRules: {
+      tierName: tier.name,
+      startCardCount: tier.startCardCount,
+      requestedCardCount,
+      maxGoldUpgrades: maxGold,
+      isAutoGoldCap,
+      eligibleCategories,
+      eligibleProductIds,
+      extraProductRules: tier.extraProductRules,
+      freebieRules: tier.freebieRules,
+      theme: tier.theme,
+    },
+    skipTokens,
+    prefTokens,
+    eligibleItems,
+    drawableItems,
+    excludedItems,
+    totalDeckCopies,
+    drawableCopies,
+    goldEligibleCount,
+    purpleEligibleCount,
+    wishColorEligibleCount,
+    warnings,
+  };
 }
 
 /**
@@ -78,8 +486,19 @@ export function generateScoopSelection({
   finishedStock,
   rng = Math.random,
 }: RandomizerInput): RandomizerResult {
+  const eligibility = evaluateScoopEligibility({
+    order,
+    tier,
+    requestedCardCount,
+    cards,
+    products,
+    finishedStock,
+  });
+
   const warnings: string[] = [];
-  const productMap = new Map(products.map((p) => [p.id, p]));
+  if (eligibility.source !== "cards") {
+    warnings.push(eligibility.warnings[0]);
+  }
 
   // Live available stock map (never oversells)
   const availByStockId = new Map<string, number>();
@@ -92,121 +511,33 @@ export function generateScoopSelection({
     stockByProductId.set(fs.productId, list);
   }
 
-  const skipTokens = (order.skipList ?? "")
-    .split(/[,;\n]+/)
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
+  const maxGold = eligibility.tierRules.maxGoldUpgrades;
 
-  const prefTokens = [
-    order.luckyColor ?? "",
-    order.colorThemePreference ?? "",
-    ...(order.preferredColors ?? []),
-    ...(order.preferredStyles ?? []),
-  ]
-    .join(",")
-    .split(/[,;\n]+/)
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-
-  const eligibleCatSet = new Set(
-    (tier.eligibleCategories ?? []).map((c) => c.trim().toLowerCase()).filter(Boolean)
-  );
-  const eligibleProdSet = new Set((tier.eligibleProductIds ?? []).filter(Boolean));
-
-  const maxGold =
-    typeof tier.maxGoldUpgrades === "number" && tier.maxGoldUpgrades >= 0
-      ? tier.maxGoldUpgrades
-      : tier.name.toLowerCase().includes("vip")
-      ? Math.max(4, Math.floor(requestedCardCount * 0.2))
-      : Math.max(1, Math.floor(requestedCardCount * 0.12));
-
-  // Build weighted deck pool from Card Library (respects copyCount!)
-  type PoolEntry = {
-    card?: ScoopCard;
-    product?: Product;
-    title: string;
-    category: string;
-    rarity: ScoopCard["rarity"];
-    lolaPoseId: string;
-    artworkMediaId?: string;
-    frameTheme: NonNullable<ScoopCard["frameTheme"]>;
-    costMillimes?: number;
-    weight: number;
-  };
-
-  const eligibleCards = cards.filter((c) => {
-    if (!c.isEligible || !c.isAvailable) return false;
-    if (c.eligibleTierIds && c.eligibleTierIds.length > 0 && !c.eligibleTierIds.includes(tier.id)) {
-      return false;
-    }
-    const prod = c.productId ? productMap.get(c.productId) : undefined;
-    const cat = (c.category ?? prod?.category ?? "").toLowerCase();
-    if (eligibleCatSet.size > 0 && cat && !eligibleCatSet.has(cat)) return false;
-    if (eligibleProdSet.size > 0 && c.productId && !eligibleProdSet.has(c.productId)) return false;
-    const combined = `${c.name} ${c.category ?? ""} ${prod?.name ?? ""} ${prod?.colorTheme ?? ""}`;
-    if (matchesSkipList(combined, skipTokens)) return false;
-    return true;
-  });
-
+  // Build weighted deck pool directly from shared eligibility items (respects copyCount!)
   const basePool: PoolEntry[] = [];
-
-  for (const card of eligibleCards) {
-    const prod = card.productId ? productMap.get(card.productId) : undefined;
-    const copies = Math.max(1, Math.min(50, Math.round(card.copyCount || 1)));
-    const combined = `${card.name} ${card.category ?? ""} ${prod?.name ?? ""} ${prod?.colorTheme ?? ""}`;
-    const prefBoost = scorePreferenceMatch(combined, prefTokens);
+  for (const item of eligibility.eligibleItems) {
+    const copies = item.copyCount;
     for (let i = 0; i < copies; i++) {
       basePool.push({
-        card,
-        product: prod,
-        title: card.name,
-        category: card.category ?? prod?.category ?? "Crochet Treasure",
-        rarity: card.rarity,
-        lolaPoseId: card.lolaPoseId ?? LOLA_POSES[(basePool.length + i) % LOLA_POSES.length].id,
-        artworkMediaId: card.artworkMediaId,
+        card: item.card,
+        product: item.product,
+        title: item.title,
+        category: item.category,
+        rarity: item.rarity,
+        lolaPoseId: item.card?.lolaPoseId ?? LOLA_POSES[(basePool.length + i) % LOLA_POSES.length].id,
+        artworkMediaId: item.card?.artworkMediaId,
         frameTheme:
-          card.frameTheme ??
-          (card.rarity === "gold"
+          item.card?.frameTheme ??
+          (item.rarity === "gold"
             ? "royal-gold"
-            : card.rarity === "purple"
+            : item.rarity === "purple"
             ? "botanical-plum"
+            : item.product?.isGoldUpgradeEligible
+            ? "royal-gold"
             : FRAME_CYCLE[basePool.length % FRAME_CYCLE.length]),
-        costMillimes: prod?.productionCostMillimes,
-        weight: 1 + prefBoost,
+        costMillimes: item.product?.productionCostMillimes,
+        weight: item.weightPerCopy,
       });
-    }
-  }
-
-  // Fallback to active eligible products if Card Library is empty
-  if (basePool.length === 0) {
-    const fallbackProducts = products.filter((p) => {
-      if (!p.isActive || p.scoopEligible === false) return false;
-      const cat = (p.category ?? "").toLowerCase();
-      if (eligibleCatSet.size > 0 && cat && !eligibleCatSet.has(cat)) return false;
-      if (eligibleProdSet.size > 0 && !eligibleProdSet.has(p.id)) return false;
-      const combined = `${p.name} ${p.category ?? ""} ${p.colorTheme ?? ""}`;
-      if (matchesSkipList(combined, skipTokens)) return false;
-      return true;
-    });
-
-    if (fallbackProducts.length === 0) {
-      warnings.push("No eligible cards or products matched this tier and skip list. Placeholder draw slots were created for manual selection.");
-    } else {
-      warnings.push("Card Library is empty — drawing from active Product Catalog. Create illustrated cards in the Card Library for full deck control.");
-      for (const prod of fallbackProducts) {
-        const combined = `${prod.name} ${prod.category ?? ""} ${prod.colorTheme ?? ""}`;
-        const prefBoost = scorePreferenceMatch(combined, prefTokens);
-        basePool.push({
-          product: prod,
-          title: prod.name,
-          category: prod.category ?? "Crochet Charm",
-          rarity: prod.rarity ?? (prod.isGoldUpgradeEligible ? "gold" : "standard"),
-          lolaPoseId: LOLA_POSES[basePool.length % LOLA_POSES.length].id,
-          frameTheme: prod.isGoldUpgradeEligible ? "royal-gold" : FRAME_CYCLE[basePool.length % FRAME_CYCLE.length],
-          costMillimes: prod.productionCostMillimes,
-          weight: 1 + prefBoost,
-        });
-      }
     }
   }
 

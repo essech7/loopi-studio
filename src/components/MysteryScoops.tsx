@@ -11,6 +11,7 @@ import {
   type ScoopOrderStatus,
   type PackagingStatus,
   type DeliveryStatus,
+  type ScoopCard,
   type ScoopCardFlip,
   type ScoopCardAllocation,
   type ScoopSelectionSnapshot,
@@ -39,6 +40,7 @@ import {
   Play,
   BarChart3,
   Shuffle,
+  SlidersHorizontal,
 } from "lucide-react";
 import { formatTnd, parseTndToMillimes, todayIso, logActivity } from "../utils/format";
 import {
@@ -48,8 +50,9 @@ import {
 } from "../utils/scoopRandomizer";
 import ConfirmModal from "./ConfirmModal";
 import CardRevealTheatre from "./CardRevealTheatre";
+import ScoopPrepStudio from "./ScoopPrepStudio";
 
-type ScoopTab = "dashboard" | "tiers" | "packs" | "orders" | "intake" | "session";
+type ScoopTab = "dashboard" | "orders" | "prep" | "intake" | "tiers" | "packs" | "session";
 
 const STATUS_FLOW: Exclude<ScoopOrderStatus, "ordered" | "flipping" | "packed" | "shipped" | "completed">[] = [
   "pending",
@@ -81,6 +84,7 @@ export default function MysteryScoops() {
   const [customers, setCustomers] = useState<Customer[]>([]);
   const [finishedStock, setFinishedStock] = useState<FinishedStockItem[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
+  const [scoopCards, setScoopCards] = useState<ScoopCard[]>([]);
 
   const [subTab, setSubTab] = useState<ScoopTab>("dashboard");
   const [showArchivedTiers, setShowArchivedTiers] = useState(false);
@@ -168,7 +172,7 @@ export default function MysteryScoops() {
 
   async function refresh() {
     try {
-      const [t, pk, o, snaps, c, fs, p] = await Promise.all([
+      const [t, pk, o, snaps, c, fs, p, sc] = await Promise.all([
         db.scoopTiers.toArray(),
         db.scoopPacks.toArray(),
         db.scoopOrders.toArray(),
@@ -176,6 +180,7 @@ export default function MysteryScoops() {
         db.customers.toArray(),
         db.finishedStock.toArray(),
         db.products.toArray(),
+        db.scoopCards.toArray(),
       ]);
 
       let activeTiers = t;
@@ -235,6 +240,7 @@ export default function MysteryScoops() {
       setCustomers(c);
       setFinishedStock(fs);
       setProducts(p);
+      setScoopCards(sc);
 
       const firstOpenTier = activeTiers.find((tier) => tier.isActive && !tier.isArchived) ?? activeTiers[0];
       if (firstOpenTier && !selectedTierId) setSelectedTierId(firstOpenTier.id);
@@ -561,7 +567,10 @@ export default function MysteryScoops() {
     }
   }
 
-  async function loadScoopSession(order: ScoopOrder) {
+  async function loadScoopSession(
+    order: ScoopOrder,
+    options?: { targetTab?: "session" | "prep"; preserveView?: boolean }
+  ) {
     setActiveScoopOrder(order);
     syncOrderEditors(order);
     const [flips, allocs, snaps] = await Promise.all([
@@ -577,11 +586,13 @@ export default function MysteryScoops() {
     setActiveSnapshot(activeSnap);
     const flipIds = new Set(flips.map((f) => f.id));
     setCardAllocations(allocs.filter((a) => flipIds.has(a.scoopCardFlipId)));
-    setTheatreOpen(false);
-    setSubTab("session");
+    if (!options?.preserveView) {
+      setTheatreOpen(false);
+      setSubTab(options?.targetTab ?? "session");
+    }
   }
 
-  async function handleGenerateOrRegenerate(note: string) {
+  async function executeGenerateOrRegenerate(note: string, preserveTab = false) {
     if (!activeScoopOrder) return;
     setError("");
     setSaving(true);
@@ -590,7 +601,12 @@ export default function MysteryScoops() {
       await logActivity("regenerate", "scoopOrder", `Regenerated selection v${snapshot.version} for ${activeScoopOrder.orderNumber}`, activeScoopOrder.id);
       await refresh();
       const updated = await db.scoopOrders.get(activeScoopOrder.id);
-      if (updated) await loadScoopSession(updated);
+      if (updated) {
+        await loadScoopSession(
+          updated,
+          preserveTab ? { targetTab: subTab === "prep" ? "prep" : "session" } : undefined
+        );
+      }
       showNotice(
         warnings.length > 0
           ? `Saved selection v${snapshot.version}. ${warnings[0]}`
@@ -603,7 +619,26 @@ export default function MysteryScoops() {
     }
   }
 
-  async function handleLockSelection() {
+  async function handleGenerateOrRegenerate(note: string, preserveTab = false) {
+    if (!activeScoopOrder) return;
+    const flippedCount = cardFlips.filter((f) => Boolean(f.flippedAt)).length;
+    if (flippedCount > 0) {
+      setConfirmState({
+        title: "Replace draft with reveal history?",
+        message: `${flippedCount} card flip(s) are already recorded on the current draft snapshot for ${activeScoopOrder.orderNumber}. Regenerating will archive the old snapshot and reset the active reveal deck.`,
+        confirmLabel: "Regenerate draft",
+        danger: true,
+        onConfirm: async () => {
+          setConfirmState(null);
+          await executeGenerateOrRegenerate(note, preserveTab);
+        },
+      });
+      return;
+    }
+    await executeGenerateOrRegenerate(note, preserveTab);
+  }
+
+  async function handleLockSelection(preserveTab = false) {
     if (!activeScoopOrder || !activeSnapshot) return;
     await lockScoopSnapshot(activeScoopOrder.id, activeSnapshot.id);
     if (normalizeScoopStatus(activeScoopOrder.status) === "pending") {
@@ -611,7 +646,12 @@ export default function MysteryScoops() {
     }
     await refresh();
     const updated = await db.scoopOrders.get(activeScoopOrder.id);
-    if (updated) await loadScoopSession(updated);
+    if (updated) {
+      await loadScoopSession(
+        updated,
+        preserveTab ? { targetTab: subTab === "prep" ? "prep" : "session" } : undefined
+      );
+    }
     showNotice("Selection locked and approved! Replay will always show this exact reveal.");
   }
 
@@ -861,6 +901,9 @@ export default function MysteryScoops() {
         <button className={subTab === "dashboard" ? "active" : ""} onClick={() => setSubTab("dashboard")} type="button">
           <BarChart3 size={15} /> Dashboard
         </button>
+        <button className={subTab === "prep" ? "active" : ""} onClick={() => setSubTab("prep")} type="button">
+          <SlidersHorizontal size={15} /> Prep Studio
+        </button>
         <button className={subTab === "orders" ? "active" : ""} onClick={() => setSubTab("orders")} type="button">
           <ShoppingBag size={15} /> Orders ({orders.length})
         </button>
@@ -879,6 +922,17 @@ export default function MysteryScoops() {
           </button>
         )}
       </div>
+
+      {/* Shared Recording Theatre (usable from both Prep Studio and Session without losing flip progress) */}
+      {theatreOpen && activeScoopOrder && activeSnapshot && (subTab === "prep" || subTab === "session") && (
+        <CardRevealTheatre
+          order={activeScoopOrder}
+          snapshot={activeSnapshot}
+          defaultPresentationMode={theatrePresentation}
+          onFlipPersisted={() => void loadScoopSession(activeScoopOrder, { preserveView: true })}
+          onClose={() => setTheatreOpen(false)}
+        />
+      )}
 
       {/* DASHBOARD TAB */}
       {subTab === "dashboard" && (
@@ -1085,6 +1139,9 @@ export default function MysteryScoops() {
                       <small>{payStatus === "paid" ? "Paid" : `${formatTnd(paidAmt)} paid`}</small>
                     </div>
                     <div className="yarn-row-actions">
+                      <button type="button" onClick={() => void loadScoopSession(ord, { targetTab: "prep" })}>
+                        <SlidersHorizontal size={13} /> Prepare
+                      </button>
                       <button type="button" onClick={() => void loadScoopSession(ord)}>Manage / Reveal</button>
                       {payStatus !== "paid" && ord.normStatus !== "cancelled" && (
                         <button type="button" onClick={() => { setPaymentOrder(ord); setPaymentAmount(String(remaining / 1000)); }}>
@@ -1200,6 +1257,47 @@ export default function MysteryScoops() {
         </form>
       )}
 
+      {/* OPERATOR PREP STUDIO TAB */}
+      {subTab === "prep" && (
+        <ScoopPrepStudio
+          tiers={tiers}
+          packs={packs}
+          orders={orders}
+          snapshots={snapshots}
+          customers={customers}
+          scoopCards={scoopCards}
+          products={products}
+          finishedStock={finishedStock}
+          activeScoopOrder={activeScoopOrder}
+          activeSnapshot={activeSnapshot}
+          cardFlips={cardFlips}
+          saving={saving}
+          onSelectOrder={async (ord) => {
+            await loadScoopSession(ord, { targetTab: "prep" });
+          }}
+          onRefresh={refresh}
+          onReloadSessionKeepPrep={async (ord) => {
+            await loadScoopSession(ord, { targetTab: "prep" });
+          }}
+          onOpenTheatre={(presentationMode) => {
+            setTheatrePresentation(presentationMode);
+            setTheatreOpen(true);
+          }}
+          onGenerateOrRegenerate={async (note) => {
+            await handleGenerateOrRegenerate(note, true);
+          }}
+          onLockSelection={async () => {
+            await handleLockSelection(true);
+          }}
+          onOpenPackaging={() => {
+            setTheatreOpen(false);
+            setSubTab("session");
+          }}
+          onShowNotice={showNotice}
+          onShowError={setError}
+        />
+      )}
+
       {/* SESSION / REVEAL / FULFILLMENT TAB */}
       {subTab === "session" && activeScoopOrder && (
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -1237,6 +1335,11 @@ export default function MysteryScoops() {
                 {normalizeScoopStatus(activeScoopOrder.status) !== "delivered" && (
                   <button type="button" className="yarn-button yarn-button-secondary" onClick={() => requestFulfillOrder(activeScoopOrder)}>
                     <CheckCircle2 size={15} /> Fulfill &amp; Deliver
+                  </button>
+                )}
+                {!activeScoopOrder.selectionLocked && (
+                  <button type="button" className="yarn-button yarn-button-secondary" onClick={() => setSubTab("prep")}>
+                    <SlidersHorizontal size={15} /> Prep Studio
                   </button>
                 )}
               </div>
@@ -1279,16 +1382,6 @@ export default function MysteryScoops() {
               </label>
             </div>
           </div>
-
-          {theatreOpen && activeSnapshot && (
-            <CardRevealTheatre
-              order={activeScoopOrder}
-              snapshot={activeSnapshot}
-              defaultPresentationMode={theatrePresentation}
-              onFlipPersisted={() => void loadScoopSession(activeScoopOrder)}
-              onClose={() => setTheatreOpen(false)}
-            />
-          )}
 
           {/* Profitability & Costs Panel */}
           {activeProfit && (
@@ -1338,10 +1431,12 @@ export default function MysteryScoops() {
                       <small>
                         {flip.productNameSnapshot ? `Suggested: ${flip.productNameSnapshot}` : "Unlinked"}
                         {flip.allocationReason ? ` · ${flip.allocationReason}` : ""}
+                        {flip.flippedAt ? ` · Revealed ${new Date(flip.flippedAt).toLocaleString()}` : " · Not flipped yet"}
                         {allocs.length > 0 ? ` · ${allocs.length} stock item(s) reserved` : " · No stock reserved yet"}
                       </small>
                     </div>
                     <div className="yarn-row-actions">
+                      {flip.flippedAt && <span className="status-badge good">Revealed</span>}
                       <button type="button" onClick={() => setSelectedFlipForAllocation(flip)}>Reserve Stock</button>
                     </div>
                   </article>
