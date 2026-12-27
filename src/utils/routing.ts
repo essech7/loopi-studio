@@ -18,6 +18,7 @@ export const ROUTE_MAP: Record<string, string> = {
   "Idea garden": "idea-garden",
   Wishlist: "wishlist",
   Suppliers: "suppliers",
+  "Import & migration": "import-migration",
   Settings: "settings",
 };
 

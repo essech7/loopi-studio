@@ -35,6 +35,7 @@ import {
   VolumeX,
   Vibrate,
   Sparkle,
+  FileSpreadsheet,
 } from "lucide-react";
 import "./App.css";
 import "./styles/loopi-upgrade.css";
@@ -83,6 +84,7 @@ const CalendarWorkspace = lazy(() => import("./components/CalendarWorkspace"));
 const NotebookZone = lazy(() => import("./components/NotebookZone"));
 const InspirationWishlist = lazy(() => import("./components/InspirationWishlist"));
 const SuppliersManager = lazy(() => import("./components/SuppliersManager"));
+const ImportMigration = lazy(() => import("./components/ImportMigration"));
 
 type NavIconComponent = ComponentType<{ size?: number; strokeWidth?: number; className?: string }>;
 
@@ -114,6 +116,7 @@ const workspaceNavigation: NavItem[] = [
   { label: "Finances", icon: Wallet, description: "Income, expenses & budgets" },
   { label: "Wishlist", icon: Lightbulb, description: "Inspiration & planned purchases" },
   { label: "Suppliers", icon: Truck, description: "Your supply connections" },
+  { label: "Import & migration", icon: FileSpreadsheet, description: "Preview & map Excel workbooks" },
 ];
 
 function ModuleLoadingFallback() {
@@ -755,6 +758,8 @@ function App() {
                     <InspirationWishlist />
                   ) : activePage === "Suppliers" ? (
                     <SuppliersManager />
+                  ) : activePage === "Import & migration" ? (
+                    <ImportMigration />
                   ) : activePage === "Finances" ? (
                     <FinancesIdeas initialTab="ledger" />
                   ) : activePage === "Idea garden" ? (
