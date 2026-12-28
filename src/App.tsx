@@ -40,6 +40,7 @@ import {
 import "./App.css";
 import "./styles/loopi-upgrade.css";
 import BackupSettings from "./components/BackupSettings";
+import CloudAccountPanel from "./cloud/CloudAccountPanel";
 import NotificationsCenter from "./components/NotificationsCenter";
 import OverviewDashboard from "./components/OverviewDashboard";
 import PWAInstallButton from "./components/PWAInstallButton";
@@ -496,6 +497,8 @@ function ThemeSettings({
           <PWAInstallButton />
         </div>
       </section>
+
+      <CloudAccountPanel />
 
       <BackupSettings />
     </div>

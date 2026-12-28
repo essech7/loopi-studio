@@ -326,7 +326,7 @@ export default function CustomersOrders() {
           <div className="yarn-list">
             {orders.map((o) => {
               const cust = customers.find((c) => c.id === o.customerId);
-              const pStatus = o.paymentStatus ?? "paid";
+              const pStatus = o.paymentStatus ?? "unknown";
               const paidAmt = o.paidAmountMillimes ?? (pStatus === "paid" ? o.totalMillimes : 0);
               const remaining = Math.max(0, o.totalMillimes - paidAmt);
               return (
@@ -340,17 +340,23 @@ export default function CustomersOrders() {
                       Type: {o.orderType === "ready-made" ? "Ready-made" : "Custom"} · Status: <span style={{ textTransform: "uppercase", fontWeight: 700 }}>{o.status}</span> · Payment: <span style={{ textTransform: "uppercase", fontWeight: 700 }}>{pStatus}</span>
                     </p>
                     <small>
-                      Date: {o.orderDate}
+                      Date: {o.orderDate ?? "Unknown date"}
                       {o.deadline ? ` · Due: ${o.deadline}` : ""}
-                      {pStatus !== "paid" ? ` · Remaining: ${remaining / 1000} TND` : ""}
+                      {pStatus !== "paid" && pStatus !== "unknown" ? ` · Remaining: ${remaining / 1000} TND` : ""}
                       {o.notes ? ` · Notes: ${o.notes}` : ""}
                     </small>
                   </div>
                   <div className="yarn-row-stock">
                     <strong>{o.totalMillimes / 1000} TND</strong>
-                    <small>{pStatus === "paid" ? "Paid" : `${paidAmt / 1000} TND paid`}</small>
+                    <small>
+                      {pStatus === "paid"
+                        ? "Paid"
+                        : pStatus === "unknown"
+                        ? "Payment unknown"
+                        : `${paidAmt / 1000} TND paid`}
+                    </small>
                   </div>
-                  {pStatus !== "paid" && o.status !== "cancelled" && (
+                  {pStatus !== "paid" && pStatus !== "unknown" && o.status !== "cancelled" && (
                     <div className="yarn-row-actions">
                       <button
                         type="button"

@@ -10,7 +10,7 @@ import type { KnownSheetRole, ParsedSheet, ParsedWorkbook } from "./excelMigrati
 
 export const TARGET_FIVE_SHEETS: ReadonlyArray<{
   displayName: string;
-  role: Extract<KnownSheetRole, "custom-prices" | "discounts" | "gifts" | "collection" | "web">;
+  role: Extract<KnownSheetRole, "custom-prices" | "discounts" | "gifts" | "collection">;
   aliases: string[];
 }> = [
   {
@@ -32,11 +32,6 @@ export const TARGET_FIVE_SHEETS: ReadonlyArray<{
     displayName: "collection",
     role: "collection",
     aliases: ["collection", "collections", "drops", "catalog"],
-  },
-  {
-    displayName: "web",
-    role: "web",
-    aliases: ["web", "website", "online", "links", "shop"],
   },
 ];
 
@@ -70,7 +65,7 @@ export type RedactedSampleRow = {
 
 export type InspectedSheetReport = {
   targetDisplayName: string;
-  targetRole: Extract<KnownSheetRole, "custom-prices" | "discounts" | "gifts" | "collection" | "web">;
+  targetRole: Extract<KnownSheetRole, "custom-prices" | "discounts" | "gifts" | "collection">;
   status: "found" | "empty" | "missing";
   actualSheetName: string | null;
   rowCount: number;
@@ -633,11 +628,14 @@ function findMatchingSheet(
   target: (typeof TARGET_FIVE_SHEETS)[number],
 ): ParsedSheet | undefined {
   const normAliases = target.aliases.map(normalizeHeader);
-  const exact = workbook.sheets.find((s) => normAliases.includes(normalizeHeader(s.name)));
+  const eligibleSheets = workbook.sheets.filter(
+    (s) => normalizeHeader(s.name) !== "web" && s.detectedRole !== "web"
+  );
+  const exact = eligibleSheets.find((s) => normAliases.includes(normalizeHeader(s.name)));
   if (exact) return exact;
 
   // Fallback: match by detectedRole
-  return workbook.sheets.find((s) => s.detectedRole === target.role);
+  return eligibleSheets.find((s) => s.detectedRole === target.role);
 }
 
 export function buildFiveSheetInspectionReport(
@@ -814,15 +812,15 @@ export function buildFiveSheetInspectionReport(
  */
 export function formatRedactedFiveSheetSummary(report: FiveSheetInspectionReport): string {
   const lines: string[] = [];
-  lines.push("LOOPI STUDIO — ANONYMIZED 5-SHEET STRUCTURAL SUMMARY (PHASE 1.5)");
-  lines.push("================================================================");
+  lines.push("LOOPI STUDIO — ANONYMIZED 4-SHEET STRUCTURAL SUMMARY ('web' EXCLUDED)");
+  lines.push("=========================================================================");
   lines.push(`File: ${report.fileName}`);
   lines.push(`Generated locally: ${report.generatedAt}`);
   lines.push(
     `Sheets status: ${report.foundCount} found, ${report.emptyCount} empty, ${report.missingCount} missing (total sample rows shown: ${report.totalSampleRows})`,
   );
   lines.push(
-    "Privacy notice: Generated 100% client-side with default-deny masking. Review this entire text before copying or sharing.",
+    "Privacy notice: Generated 100% client-side with default-deny masking. The 'web' sheet is completely excluded (zero cells read). Review this entire text before copying or sharing.",
   );
   lines.push("");
   lines.push("Token legend:");

@@ -2,10 +2,16 @@ import {
   db,
   createId,
   createTimestamps,
+  normalizeScoopStatus,
   type AppNotification,
   type NotificationType,
 } from "../db/database";
 import { todayIso, addDaysIso } from "./format";
+import {
+  computeFinishedStockAvailable,
+  computeYarnLotStock,
+  isUntouchedImportedBaselineZeroStock,
+} from "./inventoryAccounting";
 
 export type NotificationPrefs = {
   enabled: boolean;
@@ -45,17 +51,31 @@ export async function syncSmartNotifications(): Promise<AppNotification[]> {
     return db.notifications.orderBy("triggeredAt").reverse().toArray();
   }
 
-  const [existing, tasks, orders, scoopOrders, yarnLots, finishedStock, products, events] =
-    await Promise.all([
-      db.notifications.toArray(),
-      db.tasks.toArray(),
-      db.orders.toArray(),
-      db.scoopOrders.toArray(),
-      db.yarnLots.toArray(),
-      db.finishedStock.toArray(),
-      db.products.toArray(),
-      db.calendarEvents.toArray(),
-    ]);
+  const [
+    existing,
+    tasks,
+    orders,
+    scoopOrders,
+    yarnLots,
+    yarnStockBatches,
+    yarnSkeins,
+    yarnAllocations,
+    finishedStock,
+    products,
+    events,
+  ] = await Promise.all([
+    db.notifications.toArray(),
+    db.tasks.toArray(),
+    db.orders.toArray(),
+    db.scoopOrders.toArray(),
+    db.yarnLots.toArray(),
+    db.yarnStockBatches.toArray(),
+    db.yarnSkeins.toArray(),
+    db.yarnAllocations.toArray(),
+    db.finishedStock.toArray(),
+    db.products.toArray(),
+    db.calendarEvents.toArray(),
+  ]);
 
   const byKey = new Set(existing.map((n) => n.dedupeKey));
   const today = todayIso();
@@ -101,7 +121,7 @@ export async function syncSmartNotifications(): Promise<AppNotification[]> {
   }
 
   for (const o of orders) {
-    if (o.status === "cancelled" || o.status === "delivered") continue;
+    if (o.status === "cancelled" || o.status === "delivered" || o.status === "refunded" || o.status === "legacy-imported") continue;
     if (o.deadline && o.deadline <= soon) {
       queue(`order-deadline:${o.id}:${o.deadline}`, "order-deadline", o.deadline < today ? "urgent" : "warning", "Custom order deadline", `Order ${o.orderNumber} is due ${o.deadline}.`, "order", o.id);
     }
@@ -114,9 +134,10 @@ export async function syncSmartNotifications(): Promise<AppNotification[]> {
   }
 
   for (const so of scoopOrders) {
-    if (so.status === "cancelled" || so.status === "completed") continue;
-    if (so.status === "ordered" || so.status === "flipping" || so.status === "packed") {
-      queue(`scoop-fulfill:${so.id}:${so.status}`, "order-fulfillment", "info", "Scoop awaiting fulfillment", `Mystery Scoop ${so.orderNumber} is currently "${so.status}".`, "scoopOrder", so.id);
+    const status = normalizeScoopStatus(so.status);
+    if (status === "cancelled" || status === "delivered") continue;
+    if (status === "pending" || status === "approved" || status === "preparing" || status === "packaged" || status === "ready-for-delivery") {
+      queue(`scoop-fulfill:${so.id}:${status}`, "order-fulfillment", "info", "Scoop awaiting fulfillment", `Mystery Scoop ${so.orderNumber} is currently "${status}".`, "scoopOrder", so.id);
     }
     if (so.paymentStatus === "unpaid" || so.paymentStatus === "partial") {
       queue(`scoop-unpaid:${so.id}:${so.paymentStatus}`, "unpaid-order", "warning", "Pending scoop payment", `Scoop ${so.orderNumber} has an ${so.paymentStatus} balance.`, "scoopOrder", so.id);
@@ -128,16 +149,18 @@ export async function syncSmartNotifications(): Promise<AppNotification[]> {
 
   for (const lot of yarnLots) {
     if (lot.isArchived) continue;
-    if (lot.remainingWeightGrams <= prefs.lowYarnThresholdGrams) {
-      queue(`low-yarn:${lot.id}:${Math.floor(lot.remainingWeightGrams / 50)}`, "low-yarn", "warning", "Low yarn stock", `${lot.brand} ${lot.yarnName} (${lot.color}) has ${lot.remainingWeightGrams}g left.`, "yarnLot", lot.id);
+    const stock = computeYarnLotStock(lot, yarnStockBatches, yarnSkeins, yarnAllocations);
+    if (stock.physical <= prefs.lowYarnThresholdGrams) {
+      queue(`low-yarn:${lot.id}:${Math.floor(stock.physical / 50)}`, "low-yarn", "warning", "Low yarn stock", `${lot.brand} ${lot.yarnName} (${lot.color}) has ${stock.physical}g left.`, "yarnLot", lot.id);
     }
   }
 
   for (const fs of finishedStock) {
-    const available = fs.quantityOnHand - fs.quantityReserved;
+    if (isUntouchedImportedBaselineZeroStock(fs)) continue;
+    const available = computeFinishedStockAvailable(fs);
     if (available <= prefs.lowFinishedThresholdQty) {
       const prod = products.find((p) => p.id === fs.productId);
-      queue(`low-fs:${fs.id}:${available}`, "low-finished-stock", "warning", "Low finished stock", `${prod?.name ?? "Product"} has only ${Math.max(0, available)} available.`, "finishedStock", fs.id);
+      queue(`low-fs:${fs.id}:${available}`, "low-finished-stock", "warning", "Low finished stock", `${prod?.name ?? "Product"} has only ${available} available.`, "finishedStock", fs.id);
     }
   }
 

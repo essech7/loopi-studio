@@ -43,6 +43,18 @@ private-data/
 # Private imports and business documents
 *.xlsx
 *.xls
+*.xlsm
 *.csv
 imports/
 exports/
+
+# Loopi portable & encrypted backups
+loopi-studio-backup-*.json
+*.loopi-backup*
+*.enc.json
+
+# Generated PWA dev cache & Supabase CLI temp files
+dev-dist/
+supabase/.temp/
+.aistudio/
+

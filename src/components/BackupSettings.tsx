@@ -9,10 +9,15 @@ import {
 } from "lucide-react";
 import {
   BACKUP_TABLE_NAMES,
+  decryptBackupEnvelope,
   downloadBackup,
+  downloadEncryptedBackup,
   getEstimatedMediaBackupSize,
-  restoreBackup,
+  isEncryptedBackupText,
+  restoreBackupFromObject,
+  validateBackup,
 } from "../db/backup";
+import { Lock } from "lucide-react";
 import { formatFileSize } from "../utils/lolaAssets";
 import ConfirmModal from "./ConfirmModal";
 
@@ -23,6 +28,10 @@ export default function BackupSettings() {
   const [error, setError] = useState(false);
   const [mediaBytes, setMediaBytes] = useState(0);
   const [pendingRestoreFile, setPendingRestoreFile] = useState<File | null>(null);
+  const [pendingIsEncrypted, setPendingIsEncrypted] = useState(false);
+  const [showEncryptForm, setShowEncryptForm] = useState(false);
+  const [encryptPassphrase, setEncryptPassphrase] = useState("");
+  const [restorePassphrase, setRestorePassphrase] = useState("");
 
   useEffect(() => {
     void getEstimatedMediaBackupSize().then(setMediaBytes).catch(() => {});
@@ -48,22 +57,69 @@ export default function BackupSettings() {
     }
   }
 
+  async function handleEncryptedExport() {
+    setBusy(true);
+    setMessage("");
+    setError(false);
+    try {
+      const result = await downloadEncryptedBackup(encryptPassphrase);
+      setEncryptPassphrase("");
+      setShowEncryptForm(false);
+      setMessage(
+        `Encrypted backup exported! ${result.recordCount} records across ${result.tableCount} tables (${formatFileSize(result.sizeBytes)}, AES-256-GCM).`
+      );
+    } catch (err) {
+      setError(true);
+      setMessage(err instanceof Error ? err.message : "Encrypted export failed.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function confirmAndRestore() {
     if (!pendingRestoreFile) return;
     const file = pendingRestoreFile;
+    const encrypted = pendingIsEncrypted;
+    const passphrase = restorePassphrase;
     setPendingRestoreFile(null);
+    setPendingIsEncrypted(false);
+    setRestorePassphrase("");
 
     setBusy(true);
     setMessage("");
     setError(false);
 
     try {
-      await downloadBackup();
-      const summary = await restoreBackup(file);
+      const fileText = await file.text();
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(fileText);
+      } catch {
+        throw new Error("The selected file is not valid JSON.");
+      }
 
-      setMessage(
-        `Restore successful! ${summary.recordCount} records restored across ${summary.tableCount} tables. Your previous data was downloaded as a safety backup.`
-      );
+      if (encrypted) {
+        // Decrypt & validate BEFORE creating any safety backup so a wrong
+        // passphrase or corrupted archive never triggers an unnecessary export.
+        const decryptedBackup = await decryptBackupEnvelope(parsed, passphrase);
+        // Keep the safety backup encrypted with the same passphrase (never plaintext).
+        await downloadEncryptedBackup(passphrase);
+        const summary = await restoreBackupFromObject(decryptedBackup);
+
+        setMessage(
+          `Restore successful! ${summary.recordCount} records restored across ${summary.tableCount} tables. Your previous data was downloaded as an encrypted safety backup (AES-256-GCM, same passphrase).`
+        );
+      } else {
+        // Validate BEFORE downloading a safety backup.
+        const validatedBackup = validateBackup(parsed);
+        await downloadBackup();
+        const summary = await restoreBackupFromObject(validatedBackup);
+
+        setMessage(
+          `Restore successful! ${summary.recordCount} records restored across ${summary.tableCount} tables. Your previous data was downloaded as a safety backup.`
+        );
+      }
+
       const nextBytes = await getEstimatedMediaBackupSize();
       setMediaBytes(nextBytes);
     } catch (err) {
@@ -122,11 +178,52 @@ export default function BackupSettings() {
 
         <div className="backup-action-card">
           <span className="backup-action-icon">
+            <Lock size={21} />
+          </span>
+          <div className="backup-action-copy">
+            <strong>Export encrypted backup</strong>
+            <span>Protect all {BACKUP_TABLE_NAMES.length} tables and attachments with AES-256-GCM before storing off-device.</span>
+          </div>
+          <button
+            className="backup-button"
+            onClick={() => setShowEncryptForm((prev) => !prev)}
+            disabled={busy}
+            type="button"
+          >
+            <Lock size={16} />
+            Encrypt
+          </button>
+        </div>
+
+        {showEncryptForm && (
+          <div className="backup-message" style={{ flexWrap: "wrap", gap: 10 }}>
+            <input
+              type="password"
+              autoComplete="new-password"
+              value={encryptPassphrase}
+              onChange={(e) => setEncryptPassphrase(e.target.value)}
+              placeholder="Passphrase (min 8 characters)"
+              className="backup-passphrase-input"
+              aria-label="Backup encryption passphrase"
+            />
+            <button
+              type="button"
+              className="backup-button"
+              disabled={busy || encryptPassphrase.length < 8}
+              onClick={() => void handleEncryptedExport()}
+            >
+              Download encrypted
+            </button>
+          </div>
+        )}
+
+        <div className="backup-action-card">
+          <span className="backup-action-icon">
             <Upload size={21} />
           </span>
           <div className="backup-action-copy">
             <strong>Restore a backup</strong>
-            <span>Compatible with Loopi Studio backups (v1 through v6). Automatically downloads a safety backup first.</span>
+            <span>Compatible with Loopi Studio backups (v1 through v8, including encrypted .enc.json). Automatically downloads a safety backup first.</span>
           </div>
           <button
             className="backup-button"
@@ -145,7 +242,12 @@ export default function BackupSettings() {
             hidden
             onChange={(event) => {
               const file = event.target.files?.[0];
-              if (file) setPendingRestoreFile(file);
+              if (!file) return;
+              void file.text().then((text) => {
+                setPendingIsEncrypted(isEncryptedBackupText(text));
+                setRestorePassphrase("");
+                setPendingRestoreFile(file);
+              });
             }}
           />
         </div>
@@ -172,7 +274,53 @@ export default function BackupSettings() {
         </span>
       </div>
 
-      {pendingRestoreFile && (
+      {pendingRestoreFile && pendingIsEncrypted ? (
+        <div className="yarn-modal-backdrop" role="dialog" aria-modal="true" aria-label="Decrypt and restore backup">
+          <div className="yarn-modal" style={{ maxWidth: 440 }}>
+            <div className="section-heading">
+              <div>
+                <div className="eyebrow">ENCRYPTED BACKUP</div>
+                <h2>Enter passphrase to restore</h2>
+              </div>
+            </div>
+            <p className="backup-description">
+              Restoring &ldquo;{pendingRestoreFile.name}&rdquo; will replace current local records across {BACKUP_TABLE_NAMES.length} tables. An encrypted safety backup (AES-256-GCM, using the same passphrase) will be downloaded only after this archive decrypts and validates.
+            </p>
+            <input
+              type="password"
+              autoComplete="current-password"
+              value={restorePassphrase}
+              onChange={(e) => setRestorePassphrase(e.target.value)}
+              placeholder="Backup passphrase"
+              className="backup-passphrase-input"
+              style={{ width: "100%", marginBottom: 14 }}
+              aria-label="Backup decryption passphrase"
+            />
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", flexWrap: "wrap" }}>
+              <button
+                type="button"
+                className="yarn-button yarn-button-secondary"
+                onClick={() => {
+                  setPendingRestoreFile(null);
+                  setPendingIsEncrypted(false);
+                  setRestorePassphrase("");
+                  if (fileInput.current) fileInput.current.value = "";
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                className="backup-button"
+                disabled={!restorePassphrase || busy}
+                onClick={() => void confirmAndRestore()}
+              >
+                Decrypt &amp; restore
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : pendingRestoreFile ? (
         <ConfirmModal
           open
           title="Restore Loopi Studio backup?"
@@ -184,7 +332,7 @@ export default function BackupSettings() {
             if (fileInput.current) fileInput.current.value = "";
           }}
         />
-      )}
+      ) : null}
     </section>
   );
 }

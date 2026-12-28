@@ -491,12 +491,12 @@ export default function ImportMigration() {
             <section className="panel migration-inspector-panel">
               <div className="migration-inspector-head">
                 <div>
-                  <div className="eyebrow">ANONYMIZED 5-SHEET INSPECTOR · LOCAL ONLY</div>
+                  <div className="eyebrow">ANONYMIZED 4-SHEET INSPECTOR · &apos;web&apos; EXCLUDED</div>
                   <h3>Structural preview of unmapped workbook sheets</h3>
                   <p className="migration-role-desc">
                     Inspects <strong>Prices of custom orders</strong>, <strong>discounts</strong>,{" "}
-                    <strong>gifts list</strong>, <strong>collection</strong>, and{" "}
-                    <strong>web</strong> locally with conservative default-deny masking. Names,
+                    <strong>gifts list</strong>, and <strong>collection</strong> locally with conservative default-deny masking. The{" "}
+                    <strong>web</strong> sheet is completely excluded (zero cells read). Names,
                     contacts, addresses, handles, URLs, free-text notes, and quoted formula strings
                     are masked automatically.
                   </p>

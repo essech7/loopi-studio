@@ -168,9 +168,9 @@ function createDefaultDesign(materialType: BrandMaterialType): BrandDesign {
       backHeading: "Your Loyalty Stamps",
       backBody: "Show or mention this card when placing your next order on Instagram.",
       backFooter: "One stamp per qualifying order. Valid on custom orders & mystery scoops.",
-      loyaltyStampsTotal: 8,
+      loyaltyStampsTotal: 10,
       loyaltyRewardText: "Free mini crochet charm or bonus scoop card!",
-      loyaltyRuleText: "1 stamp per order · Reward unlocks on stamp #8",
+      loyaltyRuleText: "1 stamp per order · Reward unlocks on stamp #10",
     },
     "packaging-insert": {
       name: "Cozy Packaging Insert",
@@ -258,7 +258,7 @@ function createDefaultDesign(materialType: BrandMaterialType): BrandDesign {
     backHeading: presets[materialType].backHeading ?? "Thank you",
     backBody: presets[materialType].backBody ?? "",
     backFooter: presets[materialType].backFooter ?? "@by.loopi",
-    loyaltyStampsTotal: presets[materialType].loyaltyStampsTotal ?? 8,
+    loyaltyStampsTotal: presets[materialType].loyaltyStampsTotal ?? 10,
     loyaltyRewardText: presets[materialType].loyaltyRewardText ?? "Free mini crochet gift!",
     loyaltyRuleText: presets[materialType].loyaltyRuleText ?? "1 stamp per qualifying order",
     elementsOrder: defaultElements(materialType),
@@ -594,13 +594,13 @@ export default function BrandAtelier() {
             {design.materialType === "loyalty" && (
               <div className="atelier-loyalty-wrap">
                 <div className="atelier-stamps-grid">
-                  {Array.from({ length: Math.min(12, Math.max(4, design.loyaltyStampsTotal ?? 8)) }).map((_, i) => (
+                  {Array.from({ length: Math.min(12, Math.max(4, design.loyaltyStampsTotal ?? 10)) }).map((_, i) => (
                     <span
                       key={i}
                       className="atelier-stamp-slot"
                       style={{ borderColor: design.primaryColor, color: design.primaryColor }}
                     >
-                      {i === (design.loyaltyStampsTotal ?? 8) - 1 ? <Gift size={13} /> : i + 1}
+                      {i === (design.loyaltyStampsTotal ?? 10) - 1 ? <Gift size={13} /> : i + 1}
                     </span>
                   ))}
                 </div>
@@ -668,7 +668,7 @@ export default function BrandAtelier() {
             if (el.type === "stamps" && design.materialType === "loyalty") {
               return (
                 <div key={el.id} className="atelier-stamps-mini">
-                  {Array.from({ length: Math.min(10, Math.max(4, design.loyaltyStampsTotal ?? 8)) }).map((_, i) => (
+                  {Array.from({ length: Math.min(12, Math.max(4, design.loyaltyStampsTotal ?? 10)) }).map((_, i) => (
                     <span key={i} className="atelier-stamp-dot" style={{ borderColor: design.accentColor }} />
                   ))}
                 </div>
@@ -1208,11 +1208,11 @@ export default function BrandAtelier() {
                         type="number"
                         min={4}
                         max={12}
-                        value={activeDesign.loyaltyStampsTotal ?? 8}
+                        value={activeDesign.loyaltyStampsTotal ?? 10}
                         onChange={(e) =>
                           updateField(
                             "loyaltyStampsTotal",
-                            Math.min(12, Math.max(4, Number(e.target.value) || 8))
+                            Math.min(12, Math.max(4, Number(e.target.value) || 10))
                           )
                         }
                       />

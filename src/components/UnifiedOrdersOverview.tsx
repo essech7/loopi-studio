@@ -45,9 +45,9 @@ export default function UnifiedOrdersOverview({ onNavigate }: { onNavigate: (pag
           type: "regular" as const,
           customerName: (o.customerId && custMap.get(o.customerId)) || "Customer",
           status: o.status,
-          paymentStatus: o.paymentStatus ?? "unpaid",
+          paymentStatus: o.paymentStatus ?? "unknown",
           deliveryStatus: o.deliveryStatus ?? (o.status === "delivered" ? "delivered" : "not-scheduled"),
-          date: o.orderDate || o.createdAt.slice(0, 10),
+          date: o.orderDate ?? "Unknown date",
           totalMillimes: o.totalMillimes,
           targetPage: "Orders & customers",
           summary: o.orderType === "ready-made" ? "Ready-made order" : "Legacy custom order",
@@ -58,7 +58,7 @@ export default function UnifiedOrdersOverview({ onNavigate }: { onNavigate: (pag
           type: "scoop" as const,
           customerName: custMap.get(o.customerId) ?? "Walk-in",
           status: normalizeScoopStatus(o.status),
-          paymentStatus: o.paymentStatus ?? "unpaid",
+          paymentStatus: o.paymentStatus ?? "unknown",
           deliveryStatus: o.deliveryStatus ?? "not-scheduled",
           date: o.createdAt.slice(0, 10),
           totalMillimes: o.totalMillimes,
@@ -71,7 +71,7 @@ export default function UnifiedOrdersOverview({ onNavigate }: { onNavigate: (pag
           type: "custom" as const,
           customerName: o.customerName,
           status: o.reviewStatus,
-          paymentStatus: o.paymentStatus ?? "unpaid",
+          paymentStatus: o.paymentStatus ?? "unknown",
           deliveryStatus: o.deliveryStatus ?? "not-scheduled",
           date: o.createdAt.slice(0, 10),
           totalMillimes: o.agreedTotalMillimes ?? o.quotationMillimes ?? o.budgetMillimes ?? 0,
@@ -80,7 +80,11 @@ export default function UnifiedOrdersOverview({ onNavigate }: { onNavigate: (pag
         })),
       ];
 
-      unified.sort((a, b) => b.date.localeCompare(a.date));
+      unified.sort((a, b) => {
+        const ad = a.date === "Unknown date" ? "" : a.date;
+        const bd = b.date === "Unknown date" ? "" : b.date;
+        return bd.localeCompare(ad);
+      });
       setRows(unified);
     } finally {
       setLoading(false);
@@ -145,6 +149,7 @@ export default function UnifiedOrdersOverview({ onNavigate }: { onNavigate: (pag
             <option value="unpaid">Unpaid</option>
             <option value="partial">Partial</option>
             <option value="paid">Paid</option>
+            <option value="unknown">Unknown</option>
           </select>
           <select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)} aria-label="Filter by status" style={{ minHeight: 40, borderRadius: 10, padding: "0 10px", border: "1.5px solid var(--line)", background: "var(--surface)", color: "var(--ink)" }}>
             <option value="all">All statuses</option>
@@ -184,7 +189,17 @@ export default function UnifiedOrdersOverview({ onNavigate }: { onNavigate: (pag
                 <p style={{ display: "flex", gap: 6, flexWrap: "wrap", alignItems: "center" }}>
                   <span className="status-badge">{r.type === "scoop" ? "Mystery Scoop" : r.type === "custom" ? "Custom Order" : "Regular"}</span>
                   <span className="status-badge">{r.status}</span>
-                  <span className={`status-badge ${r.paymentStatus === "paid" ? "good" : "warn"}`}>{r.paymentStatus}</span>
+                  <span
+                    className={`status-badge ${
+                      r.paymentStatus === "paid"
+                        ? "good"
+                        : r.paymentStatus === "unpaid" || r.paymentStatus === "partial"
+                        ? "warn"
+                        : ""
+                    }`}
+                  >
+                    {r.paymentStatus}
+                  </span>
                   <span className="status-badge">Delivery: {r.deliveryStatus}</span>
                 </p>
                 <small>{r.date} · {r.summary}</small>

@@ -57,8 +57,8 @@ export default function IncomeTracker() {
         label: o.orderNumber,
         type: o.orderType === "ready-made" ? "ready-made" : "custom",
         total: o.totalMillimes,
-        status: o.paymentStatus ?? "paid",
-        paid: o.paidAmountMillimes ?? ((o.paymentStatus ?? "paid") === "paid" ? o.totalMillimes : 0),
+        status: o.paymentStatus ?? "unknown",
+        paid: o.paidAmountMillimes ?? (o.paymentStatus === "paid" ? o.totalMillimes : 0),
       })),
     ...scoopOrders
       .filter((o) => o.status !== "cancelled")
@@ -67,15 +67,17 @@ export default function IncomeTracker() {
         label: o.orderNumber,
         type: "scoop",
         total: o.totalMillimes,
-        status: o.paymentStatus ?? "paid",
-        paid: o.paidAmountMillimes ?? ((o.paymentStatus ?? "paid") === "paid" ? o.totalMillimes : 0),
+        status: o.paymentStatus ?? "unknown",
+        paid: o.paidAmountMillimes ?? (o.paymentStatus === "paid" ? o.totalMillimes : 0),
       })),
   ];
 
   const paidCount = allOrderStates.filter((o) => o.status === "paid").length;
   const partialCount = allOrderStates.filter((o) => o.status === "partial").length;
   const unpaidCount = allOrderStates.filter((o) => o.status === "unpaid").length;
-  const outstandingMillimes = allOrderStates.reduce((s, o) => s + Math.max(0, o.total - o.paid), 0);
+  const outstandingMillimes = allOrderStates
+    .filter((o) => o.status !== "unknown")
+    .reduce((s, o) => s + Math.max(0, o.total - o.paid), 0);
 
   // Breakdown by type
   const byType: Record<Exclude<SourceFilter, "all">, number> = {
@@ -88,9 +90,10 @@ export default function IncomeTracker() {
     byType[classifyIncome(tx)] += tx.amountMillimes;
   }
 
-  // Monthly trends
+  // Monthly trends (undated transactions remain excluded from monthly buckets rather than inventing dates)
   const monthMap = new Map<string, { income: number; expense: number }>();
   for (const tx of transactions) {
+    if (!tx.date || tx.date.length < 7) continue;
     const key = tx.date.slice(0, 7);
     const cur = monthMap.get(key) ?? { income: 0, expense: 0 };
     if (tx.type === "income") cur.income += tx.amountMillimes;
@@ -105,10 +108,10 @@ export default function IncomeTracker() {
   const drilldown = incomeTx
     .filter((tx) => {
       const okType = filterType === "all" || classifyIncome(tx) === filterType;
-      const okMonth = selectedMonth === "all" || tx.date.startsWith(selectedMonth);
+      const okMonth = selectedMonth === "all" || Boolean(tx.date && tx.date.startsWith(selectedMonth));
       return okType && okMonth;
     })
-    .sort((a, b) => b.date.localeCompare(a.date));
+    .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""));
 
   return (
     <div className="income-wrap">
@@ -260,7 +263,7 @@ export default function IncomeTracker() {
                   </div>
                   <div className="yarn-row-main">
                     <strong>{tx.description}</strong>
-                    <small>{tx.date} · {tx.category} · {source}{tx.paymentMethod ? ` · ${tx.paymentMethod}` : ""}</small>
+                    <small>{tx.date ?? "Unknown date"} · {tx.category} · {source}{tx.paymentMethod ? ` · ${tx.paymentMethod}` : ""}</small>
                   </div>
                   <div className="yarn-row-stock">
                     <strong className="good-text">+{formatTnd(tx.amountMillimes)}</strong>

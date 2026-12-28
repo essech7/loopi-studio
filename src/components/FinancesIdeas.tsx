@@ -64,7 +64,7 @@ export default function FinancesIdeas({ initialTab = "ledger" }: { initialTab?: 
         db.orders.toArray(),
         db.customOrders.toArray(),
       ]);
-      items.sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt));
+      items.sort((a, b) => (b.date ?? "").localeCompare(a.date ?? "") || b.createdAt.localeCompare(a.createdAt));
       setTransactions(items);
       setScoopOrders(sOrders);
       setRegularOrders(rOrders);
@@ -81,7 +81,7 @@ export default function FinancesIdeas({ initialTab = "ledger" }: { initialTab?: 
     const header = ["Date", "Type", "Category", "Description", "Payment Method", "Amount (TND)"];
     const escape = (v: string) => `"${String(v ?? "").replaceAll('"', '""')}"`;
     const rows = transactions.map((t) => [
-      t.date,
+      t.date ?? "",
       t.type,
       t.category,
       t.description,
@@ -126,7 +126,7 @@ export default function FinancesIdeas({ initialTab = "ledger" }: { initialTab?: 
     setPaymentMethod(tx.paymentMethod ?? "Cash");
     setDescription(tx.description);
     setAmount(String(tx.amountMillimes / 1000));
-    setDate(tx.date);
+    setDate(tx.date ?? "");
     setShowModal(true);
   }
 
@@ -308,7 +308,7 @@ export default function FinancesIdeas({ initialTab = "ledger" }: { initialTab?: 
                   <div className="yarn-row-main">
                     <strong>{tx.description}</strong>
                     <p>
-                      Category: {tx.category} · Date: {tx.date}
+                      Category: {tx.category} · Date: {tx.date ?? "Unknown date"}
                       {tx.paymentMethod ? ` · ${tx.paymentMethod}` : ""}
                     </p>
                   </div>

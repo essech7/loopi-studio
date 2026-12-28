@@ -172,8 +172,9 @@ export default function BudgetTracker() {
       .filter(
         (t) =>
           t.type === "expense" &&
-          t.date >= b.startDate &&
-          t.date <= b.endDate &&
+          Boolean(t.date) &&
+          (t.date ?? "") >= b.startDate &&
+          (t.date ?? "") <= b.endDate &&
           matchCategory(t.category, b.category)
       )
       .reduce((s, t) => s + t.amountMillimes, 0);

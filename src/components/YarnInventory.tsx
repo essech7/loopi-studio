@@ -365,6 +365,8 @@ export default function YarnInventory() {
         "rw",
         [db.yarnLots, db.yarnStockBatches, db.yarnSkeins, db.yarnMovements],
         async () => {
+          let refId: string | undefined;
+
           if (stockMode === "batch") {
             const batch: YarnStockBatch = {
               id: createId(),
@@ -375,6 +377,7 @@ export default function YarnInventory() {
               ...now,
             };
 
+            refId = batch.id;
             await db.yarnStockBatches.add(batch);
           } else {
             if (count !== 1) {
@@ -394,6 +397,7 @@ export default function YarnInventory() {
               ...now,
             };
 
+            refId = skein.id;
             await db.yarnSkeins.add(skein);
           }
 
@@ -405,6 +409,7 @@ export default function YarnInventory() {
               stockMode === "batch" ? count * weight : remaining,
             quantitySkeins: count,
             referenceType: stockMode === "batch" ? "batch" : "skein",
+            referenceId: refId,
             description:
               stockMode === "batch"
                 ? `Added ${count} unopened skein(s)`

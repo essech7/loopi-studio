@@ -56,7 +56,7 @@ export default defineConfig({
           '**/favicon.svg',
           '**/icons.svg',
         ],
-        maximumFileSizeToCacheInBytes: 2 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 4 * 1024 * 1024,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,

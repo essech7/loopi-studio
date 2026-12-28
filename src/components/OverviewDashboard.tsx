@@ -30,6 +30,9 @@ import {
   type Transaction,
   type Budget,
   type YarnLot,
+  type YarnStockBatch,
+  type YarnSkein,
+  type YarnAllocation,
   type FinishedStockItem,
   type Product,
   type ActivityLog,
@@ -39,6 +42,11 @@ import { LOOPI_LOGO_URL, getLolaPoseUrl } from "../utils/lolaAssets";
 import { LoopiTarotCardIcon, LoopiBunnyEarsIcon, BotanicalRule, BotanicalSprig, CornerFiligree } from "./LoopiIcons";
 import TodoList from "./TodoList";
 import { syncSmartNotifications } from "../utils/notifications";
+import {
+  computeFinishedStockAvailable,
+  computeYarnLotStock,
+  isUntouchedImportedBaselineZeroStock,
+} from "../utils/inventoryAccounting";
 
 type WidgetId =
   | "summary"
@@ -99,6 +107,9 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [budgets, setBudgets] = useState<Budget[]>([]);
   const [yarnLots, setYarnLots] = useState<YarnLot[]>([]);
+  const [yarnStockBatches, setYarnStockBatches] = useState<YarnStockBatch[]>([]);
+  const [yarnSkeins, setYarnSkeins] = useState<YarnSkein[]>([]);
+  const [yarnAllocations, setYarnAllocations] = useState<YarnAllocation[]>([]);
   const [finishedStock, setFinishedStock] = useState<FinishedStockItem[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [logs, setLogs] = useState<ActivityLog[]>([]);
@@ -116,6 +127,9 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
       tx,
       bg,
       yl,
+      yb,
+      ys,
+      ya,
       fs,
       prod,
       act,
@@ -131,6 +145,9 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
       db.transactions.toArray(),
       db.budgets.toArray(),
       db.yarnLots.toArray(),
+      db.yarnStockBatches.toArray(),
+      db.yarnSkeins.toArray(),
+      db.yarnAllocations.toArray(),
       db.finishedStock.toArray(),
       db.products.toArray(),
       db.activityLogs.toArray(),
@@ -160,6 +177,9 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
     setTransactions(tx);
     setBudgets(bg);
     setYarnLots(yl.filter((y) => !y.isArchived));
+    setYarnStockBatches(yb);
+    setYarnSkeins(ys);
+    setYarnAllocations(ya);
     setFinishedStock(fs);
     setProducts(prod);
     setLogs(act.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 5));
@@ -206,11 +226,24 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
     return s !== "delivered" && s !== "cancelled";
   });
   const pendingCustom = customOrders.filter((o) => o.reviewStatus !== "rejected" && o.deliveryStatus !== "delivered");
-  const pendingOrders = orders.filter((o) => o.status !== "delivered" && o.status !== "cancelled");
+  const pendingOrders = orders.filter(
+    (o) =>
+      o.status !== "delivered" &&
+      o.status !== "cancelled" &&
+      o.status !== "refunded" &&
+      o.status !== "legacy-imported"
+  );
   const upcomingEvents = events.filter((e) => e.date >= today && e.date <= nextWeek).slice(0, 4);
   const activeNotifs = notifications.filter((n) => !n.isDismissed && !n.isArchived).slice(0, 4);
-  const lowYarn = yarnLots.filter((y) => y.remainingWeightGrams <= 100);
-  const lowFinished = finishedStock.filter((f) => f.quantityOnHand - f.quantityReserved <= 2);
+  const lowYarn = yarnLots
+    .map((lot) => ({
+      lot,
+      stock: computeYarnLotStock(lot, yarnStockBatches, yarnSkeins, yarnAllocations),
+    }))
+    .filter((entry) => entry.stock.physical <= 100);
+  const lowFinished = finishedStock.filter(
+    (f) => !isUntouchedImportedBaselineZeroStock(f) && computeFinishedStockAvailable(f) <= 2
+  );
   const monthBudgets = budgets.filter((b) => b.periodMonth === thisMonth);
 
   const quickActions = [
@@ -385,7 +418,7 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
                   ...orders.map((o) => ({
                     id: `reg-${o.id}`,
                     title: o.orderNumber,
-                    meta: `Regular · ${o.orderDate} · ${o.status} · ${formatTnd(o.totalMillimes)}`,
+                    meta: `Regular · ${o.orderDate ?? "Unknown date"} · ${o.status} · ${formatTnd(o.totalMillimes)}`,
                     sortKey: o.createdAt,
                   })),
                   ...scoopOrders.map((s) => ({
@@ -467,7 +500,7 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
               <div className="overview-mini-list">
                 {monthBudgets.slice(0, 3).map((b) => {
                   const spent = transactions
-                    .filter((t) => t.type === "expense" && t.date >= b.startDate && t.date <= b.endDate)
+                    .filter((t) => t.type === "expense" && Boolean(t.date) && (t.date ?? "") >= b.startDate && (t.date ?? "") <= b.endDate)
                     .reduce((s, t) => s + t.amountMillimes, 0);
                   const pct = Math.min(100, b.limitMillimes > 0 ? Math.round((spent / b.limitMillimes) * 100) : 0);
                   return (
@@ -497,12 +530,12 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
               <div className="todo-empty">All stocked up! No low yarn or finished stock alerts.</div>
             ) : (
               <div className="overview-mini-list">
-                {lowYarn.slice(0, 3).map((y) => (
-                  <div key={y.id} className="overview-mini-row">
+                {lowYarn.slice(0, 3).map(({ lot, stock }) => (
+                  <div key={lot.id} className="overview-mini-row">
                     <AlertTriangle size={13} className="warn-text" />
                     <div>
-                      <strong>{y.brand} {y.yarnName}</strong>
-                      <small>{y.color} · {y.remainingWeightGrams}g remaining</small>
+                      <strong>{lot.brand} {lot.yarnName}</strong>
+                      <small>{lot.color} · {stock.physical}g remaining</small>
                     </div>
                   </div>
                 ))}
@@ -513,7 +546,7 @@ export default function OverviewDashboard({ onNavigate, onOpenNotifications, onU
                       <AlertTriangle size={13} className="warn-text" />
                       <div>
                         <strong>{prod?.name ?? "Finished item"}</strong>
-                        <small>{Math.max(0, f.quantityOnHand - f.quantityReserved)} available</small>
+                        <small>{computeFinishedStockAvailable(f)} available</small>
                       </div>
                     </div>
                   );

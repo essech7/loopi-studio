@@ -939,7 +939,7 @@ export default function MysteryScoops() {
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           <div className="loopi-kpi-grid">
             <div className="loopi-kpi-card highlight"><span>Total Orders</span><strong>{orders.length}</strong><small>All scoop orders</small></div>
-            <div className="loopi-kpi-card"><span>Revenue</span><strong>{formatTnd(totalRevenue)}</strong><small>Excl. cancelled</small></div>
+            <div className="loopi-kpi-card"><span>Order value</span><strong>{formatTnd(totalRevenue)}</strong><small>Excl. cancelled · not cash collected</small></div>
             <div className="loopi-kpi-card"><span>Est. Costs</span><strong>{knownProfitOrders > 0 ? formatTnd(knownCostTotal) : "Not set"}</strong><small>From recorded costs</small></div>
             <div className="loopi-kpi-card"><span>Est. Profit</span><strong>{knownProfitOrders > 0 ? formatTnd(estimatedProfitSum) : "Not set"}</strong><small>{knownProfitOrders} order(s) costed</small></div>
           </div>
@@ -1114,9 +1114,12 @@ export default function MysteryScoops() {
             <div className="yarn-list">
               {filteredOrders.map((ord) => {
                 const cust = customers.find((c) => c.id === ord.customerId);
-                const payStatus = ord.paymentStatus ?? "unpaid";
+                const payStatus = ord.paymentStatus ?? "unknown";
                 const paidAmt = ord.paidAmountMillimes ?? (payStatus === "paid" ? ord.totalMillimes : 0);
-                const remaining = Math.max(0, ord.totalMillimes - paidAmt);
+                const remaining =
+                  payStatus === "unpaid" || payStatus === "partial"
+                    ? Math.max(0, ord.totalMillimes - paidAmt)
+                    : 0;
                 return (
                   <article className="yarn-row" key={ord.id}>
                     <div className="yarn-swatch" aria-hidden="true"><ShoppingBag size={18} style={{ margin: "10px" }} /></div>
@@ -1136,7 +1139,13 @@ export default function MysteryScoops() {
                     </div>
                     <div className="yarn-row-stock">
                       <strong>{formatTnd(ord.totalMillimes)}</strong>
-                      <small>{payStatus === "paid" ? "Paid" : `${formatTnd(paidAmt)} paid`}</small>
+                      <small>
+                        {payStatus === "paid"
+                          ? "Paid"
+                          : payStatus === "unknown"
+                          ? "Unknown payment"
+                          : `${formatTnd(paidAmt)} paid`}
+                      </small>
                     </div>
                     <div className="yarn-row-actions">
                       <button type="button" onClick={() => void loadScoopSession(ord, { targetTab: "prep" })}>
@@ -1144,7 +1153,7 @@ export default function MysteryScoops() {
                       </button>
                       <button type="button" onClick={() => void loadScoopSession(ord)}>Manage / Reveal</button>
                       {payStatus !== "paid" && ord.normStatus !== "cancelled" && (
-                        <button type="button" onClick={() => { setPaymentOrder(ord); setPaymentAmount(String(remaining / 1000)); }}>
+                        <button type="button" onClick={() => { setPaymentOrder(ord); setPaymentAmount(payStatus === "unknown" ? "" : String(remaining / 1000)); }}>
                           <CreditCard size={13} /> Pay
                         </button>
                       )}

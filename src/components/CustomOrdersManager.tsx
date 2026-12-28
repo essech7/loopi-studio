@@ -235,7 +235,7 @@ export default function CustomOrdersManager() {
         estimatedDeliveryDate: editing?.estimatedDeliveryDate,
         estimatedDeliveryTime: editing?.estimatedDeliveryTime,
         productionNotes: editing?.productionNotes,
-        paymentStatus: editing?.paymentStatus ?? "unpaid",
+        paymentStatus: editing ? editing.paymentStatus : "unpaid",
         paidAmountMillimes: editing?.paidAmountMillimes ?? 0,
         progressStatus: editing?.progressStatus ?? "queued",
         packagingStatus: editing?.packagingStatus ?? "not-started",
@@ -450,7 +450,7 @@ export default function CustomOrdersManager() {
                 </div>
                 <div className="yarn-row-stock">
                   <strong>{total !== undefined ? formatTnd(total) : "No quote"}</strong>
-                  <small>{r.paymentStatus ? r.paymentStatus.toUpperCase() : "UNPAID"}</small>
+                  <small>{r.paymentStatus ? r.paymentStatus.toUpperCase() : "UNKNOWN"}</small>
                 </div>
                 <div className="yarn-row-actions">
                   <button type="button" onClick={() => openDetail(r)}>Review / Manage</button>

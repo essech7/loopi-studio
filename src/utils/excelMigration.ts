@@ -488,7 +488,7 @@ export const SHEET_ROLE_CATALOG: Record<KnownSheetRole, SheetRoleMeta> = {
         key: "period",
         label: "Month / Date",
         kind: "date",
-        dbPath: "transactions.date / monthlyCashBalances.periodMonth",
+        dbPath: "transactions.date / monthlyCashBalances.monthKey",
         hint: "Real month or date only; missing dates remain unknown (never invented).",
         aliases: ["date", "month", "period", "start date", "when"],
       },
@@ -800,12 +800,12 @@ export const SHEET_ROLE_CATALOG: Record<KnownSheetRole, SheetRoleMeta> = {
   },
   web: {
     role: "web",
-    label: "Web",
-    recommendedTarget: "Needs inspection & schema mapping",
+    label: "Web (excluded)",
+    recommendedTarget: "EXCLUDED — never parsed, inspected, or imported",
     mappingStatus: "needs-design",
     description:
-      "No pre-defined Loopi DB v7 mapping for the 'web' sheet yet. Inspect columns and Excel validations below before deciding its Phase 2 target.",
-    expectedSheetNames: ["web", "website", "online", "links", "shop"],
+      "The 'web' worksheet is permanently excluded from Loopi Studio migration. No cells, formulas, or contents are read.",
+    expectedSheetNames: ["web"],
     fields: [],
   },
   unknown: {
@@ -1339,6 +1339,28 @@ export async function parseExcelBuffer(
   const sheets: ParsedSheet[] = [];
 
   workbook.worksheets.forEach((worksheet, idx) => {
+    // STRICT EXCLUSION: never read cells, headers, formulas, or validations from the 'web' sheet
+    if (normalizeKey(worksheet.name) === "web") {
+      sheets.push({
+        name: worksheet.name,
+        index: idx,
+        isEmpty: true,
+        headerRowIndex: 0,
+        headers: [],
+        rows: [],
+        rawRowCount: 0,
+        dataRowCount: 0,
+        validations: [],
+        columnOptions: {},
+        detectedRole: "web",
+        confidence: "high",
+        recommendedTarget: "EXCLUDED — never parsed or imported",
+        mappingStatus: "needs-design",
+        notes: ["Excluded by policy: zero cells, formulas, or contents were read from this sheet."],
+      });
+      return;
+    }
+
     const rowCount = worksheet.rowCount || 0;
     const colCount = worksheet.columnCount || 0;
     const sheetNotes: string[] = [];

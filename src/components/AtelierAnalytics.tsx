@@ -20,8 +20,9 @@ export default function AtelierAnalytics({
   const monthlySeries = useMemo(() => {
     const map = new Map<string, { month: string; income: number; expense: number }>();
     for (const tx of transactions) {
-      const m = (tx.date || tx.createdAt || "").slice(0, 7);
-      if (!m || m.length !== 7) continue;
+      if (!tx.date || tx.date.length < 7) continue;
+      const m = tx.date.slice(0, 7);
+      if (m.length !== 7) continue;
       const entry = map.get(m) ?? { month: m, income: 0, expense: 0 };
       if (tx.type === "income") entry.income += tx.amountMillimes || 0;
       else entry.expense += tx.amountMillimes || 0;
